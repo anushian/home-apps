@@ -39,6 +39,7 @@ ul{list-style:none;margin:0;padding:0}
 .off small{display:block;font-size:12px;font-weight:600;margin-bottom:3px}
 .name{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .price{font-weight:700;font-variant-numeric:tabular-nums}.price s{font-weight:400;color:var(--soft);margin-left:6px}
+.copy{display:flex;gap:10px;align-items:center;margin:0 12px 12px 88px;padding:6px 12px;border-style:dashed;max-width:calc(100% - 100px)}.copy b{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;overflow-wrap:anywhere;text-align:left}.copy span{color:var(--good);font-weight:600;font-size:14px}
 .past{display:inline-block!important;padding:0 12px 12px 88px!important;color:var(--soft)!important;font-size:14px;text-decoration:underline!important}
 .about{color:var(--soft);font-size:14px}.about b{color:var(--good);font-weight:600}.about b.was{color:var(--bad)}
 #lines li{display:flex;align-items:center;gap:8px;padding-left:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:8px}
@@ -58,7 +59,8 @@ summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anyw
   #filters #options>summary{padding-right:118px}
   #summary{display:block;font-size:13px;line-height:1.4;margin-top:2px}
   #filters #options[open]>summary{margin-bottom:4px}
-  #list li details{margin-left:12px}
+  #list li details,#list .copy{margin-left:12px}
+  [aria-label="What to show"] button{padding-inline:4px;font-size:15px}
 }
 #filterPanel{border-block:1px solid var(--line);padding:10px 0}
 #filterPanel label{font-size:14px;color:var(--soft)}
@@ -101,7 +103,7 @@ summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anyw
 <div id="in" hidden>
 <header><h1>Deal scanner</h1><span id="when" role="status"></span></header>
 <div class="find">
-  <div class="row" role="group" aria-label="What to show"><button data-k="drop">Item prices</button><button data-k="sale">Store sales</button><button data-k="mine" id="mine">My list</button></div>
+  <div class="row" role="group" aria-label="What to show"><button data-k="drop">Items</button><button data-k="sale">Sales</button><button data-k="code">Codes</button><button data-k="mine" id="mine">My list</button></div>
   <div id="filters" class="find" style="margin:0">
     <div class="row">
       <input id="q" type="search" placeholder="Item, model or store" aria-label="Search or paste a supported Canadian item link" maxlength="160" autocomplete="off">

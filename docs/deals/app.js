@@ -122,7 +122,27 @@ const trackers = new Map([
 trackers.set("Newegg Canada", ["Lowvyn", "https://lowvyn.com/"]);
 trackers.set("Shoppers Drug Mart", ["Price Dropper", "https://www.pricedropper.ca/retailer/shoppersdrugmart"]);
 trackers.set("London Drugs", ["Price Dropper", "https://www.pricedropper.ca/retailer/london-drugs"]);
+const day = t => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric" });
+// A promo code: tap to copy. Nothing is sent anywhere, and only the store can say whether it still works.
+function codeRow(d) {
+  const li = el("li"), a = el("a"), off = el("span", "off"), r = el("span"), copy = el("button", "copy"), word = el("span", "", "Copy");
+  a.href = /^https:\/\//.test(d.u) ? d.u : "#"; a.target = "_blank"; a.rel = "noopener noreferrer";
+  if (d.d) off.append(el("small", "", "code"), d.d + "%"); else off.append(el("small", "", "Code"));
+  const about = el("div", "about");
+  if (before && d.first > before) about.append(el("b", "", "New"), " · ");
+  about.append([d.until ? "Last day " + day(d.until - 43200) : "No end date given", d.fresh ? "new customers only" : "", "posted " + ago(d.at), "via " + d.by].filter(Boolean).join(" · "));
+  r.append(el("b", "name", d.s), el("div", "", d.t), about); a.append(off, r);
+  copy.type = "button"; copy.append(el("b", "", d.c), word); copy.setAttribute("aria-label", "Copy the code " + d.c + " for " + d.s);
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(d.c); word.textContent = "Copied"; }
+    catch { getSelection().selectAllChildren(copy.firstChild); word.textContent = "Selected, now copy"; }
+    setTimeout(() => { word.textContent = "Copy"; }, 2500);
+  };
+  li.append(a, copy);
+  return li;
+}
 function row(d) {
+  if (d.k === "code") return codeRow(d);
   const usual = d.regular ?? d.typical;
   const highlight = d.d >= 50 && !d.least && usual && d.p <= usual / 2;  // only with prices of our own to back it
   const li = el("li"), a = el("a"), off = el("span", "off" + (highlight ? " big" : "")), r = el("span"), about = el("div", "about");
@@ -191,7 +211,7 @@ function row(d) {
   }
   return li;
 }
-const describe = x => typeof x === "string" ? x : [x.item || x.q, x.group, x.shop, x.off ? x.off + "%+" : "", x.top ? "up to $" + x.top : "", x.kind === "sale" ? "store sales" : "item prices"].filter(Boolean).join(" · ");
+const describe = x => typeof x === "string" ? x : [x.item || x.q, x.group, x.shop, x.off ? x.off + "%+" : "", x.top ? "up to $" + x.top : "", x.kind === "sale" ? "store sales" : x.kind === "code" ? "promo codes" : "item prices"].filter(Boolean).join(" · ");
 // Start browsing at 20%. An item search starts at any price, unless a percentage was deliberately selected.
 const minimum = () => !want.explicit && ($("q").value.trim() || want.shop || want.group || want.top) ? 0 : want.d;
 const current = () => ({ q: $("q").value.trim(), kind: want.k, off: minimum(), top: want.k === "drop" ? want.top : "", group: want.group, shop: want.shop });
@@ -210,7 +230,7 @@ function quiet(now = Date.now()) {
 }
 function draw() {
   const was = opened();
-  const mine = want.k === "mine", sale = want.k === "sale", query = rule(current());
+  const mine = want.k === "mine", code = want.k === "code", sale = want.k === "sale" || code, query = rule(current());
   const wishes = lines.map(rule).filter(useful);
   const item = mine ? "" : query.exact;
   const onList = data.deals.filter(d => wishes.some(w => fits(w, d)));
@@ -234,9 +254,9 @@ function draw() {
     x.onclick = () => change(lines.filter((_, j) => j !== i));
     li.append(el("span", "", describe(l)), x); return li;
   }));
-  $("count").textContent = mine && !lines.length ? "" : hit.length + (mine ? " on your list now" : (sale ? " store sale" : hit.some(d => d.direct) ? " item price" : " price drop") + (hit.length === 1 ? "" : "s"));
+  $("count").textContent = mine && !lines.length ? "" : hit.length + (mine ? " on your list now" : (code ? " promo code" : sale ? " store sale" : hit.some(d => d.direct) ? " item price" : " price drop") + (hit.length === 1 ? "" : "s"));
   $("when").textContent = data.at ? "Updated " + ago(data.at) : "";
-  const none = el("li", "none", mine ? (lines.length ? "No current matches." : "Add a search here or use Save search on a results page.") : "Nothing fits. Try fewer words or clear the filters.");
+  const none = el("li", "none", mine ? (lines.length ? "No current matches." : "Add a search here or use Save search on a results page.") : code && !data.deals.some(d => d.k === "code") ? "No codes right now." : "Nothing fits. Try fewer words or clear the filters.");
   if (!mine && !hit.length) {
     const reset = el("button", "", "Clear filters");
     reset.onclick = clearFilters;
@@ -273,13 +293,14 @@ const set = x => {
   write("deals.view", { k: want.k, d: want.d, top: want.top, sort: want.sort, explicit: want.explicit });
   note(""); draw();
 };
-function clearFilters() { $("q").value = ""; set({ d: 0, explicit: false, group: "", shop: "", top: "", sort: want.k === "sale" ? "at" : "best" }); }
+const posts = k => k === "sale" || k === "code";
+function clearFilters() { $("q").value = ""; set({ d: 0, explicit: false, group: "", shop: "", top: "", sort: posts(want.k) ? "at" : "best" }); }
 for (const group of categories) $("group").add(new Option(group, group));
 all("[data-k]").forEach(b => b.onclick = () => {
   if (location.hash) history.replaceState(null, "", location.pathname);
   const k = b.dataset.k;
   if (k === want.k) return;
-  set({ k, ...(k === "mine" ? {} : { d: k === "sale" ? 0 : 20, explicit: false, sort: k === "sale" ? "at" : "best", shop: "" }) });
+  set({ k, ...(k === "mine" ? {} : { d: posts(k) ? 0 : 20, explicit: false, sort: posts(k) ? "at" : "best", shop: "" }) });
 });
 all("[data-d]").forEach(b => b.onclick = () => set({ d: +b.dataset.d, explicit: true }));
 for (const id of ["group", "shop", "top", "sort"]) $(id).onchange = e => set({ [id]: e.target.value });
@@ -302,7 +323,7 @@ $("add").onsubmit = e => {
   if (l) { add(l); $("line").value = ""; }
 };
 function update(d) {
-  data = { at: d.at, from: d.from || [], deals: d.deals.map(index), watchRef: d.watchRef };
+  data = { at: d.at, from: d.from || [], deals: [...d.deals, ...(d.codes || []).filter(x => !x.until || x.until * 1000 > Date.now())].map(index), watchRef: d.watchRef };
   syncStatus(read(WATCH, null));
   const shops = new Set(data.deals.map(x => x.s));
   // Let a person set up a watch before the first result arrives from that store.

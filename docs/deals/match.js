@@ -41,7 +41,7 @@ globalThis.DealSearch = (() => {
   const modelWords = s => (plain(s).match(/[a-z0-9]+(?:[-.][a-z0-9]+)+/g) || [])
     .filter(x => /\d/.test(x)).map(x => x.replace(/[-.]/g, ""));
   const index = d => {
-    const text = [d.t, d.t.replace(/([a-z])([A-Z][a-z]{2,})/g, "$1 $2"), d.s, d.sku || ""].join(" ");
+    const text = [d.t, d.t.replace(/([a-z])([A-Z][a-z]{2,})/g, "$1 $2"), d.s, d.sku || "", d.c || ""].join(" ");
     const group = category(d.t);
     const terms = new Set([...tokens(text), ...tokens(clean(text)), ...modelWords(text), ...tokens(group)].map(stem));
     for (const [general, ...related] of aliases) {
