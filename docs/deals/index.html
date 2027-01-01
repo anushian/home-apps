@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com/anushian/home-apps/deals/; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com/anushian/home-apps/deals/ https://api.github.com/repos/anushian/home-apps/contents/ https://*.ui.nabu.casa https://generativelanguage.googleapis.com/v1beta/models/; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="deals-from" content="https://raw.githubusercontent.com/anushian/home-apps/deals/">
+<meta name="deals-live" content="https://api.github.com/repos/anushian/home-apps/contents/">
+<link rel="manifest" href="app.webmanifest">
 <title>Deal scanner</title>
 <style>
 :root{color-scheme:light dark;--bg:#f3f4f1;--card:#fff;--ink:#191c1a;--soft:#5a625c;--line:#dcdfd9;--tag:#ffd02e;--tagink:#1d1800;--good:#0b6b43;--bad:#a3271b;--press:#191c1a;--pressink:#fff}
@@ -46,7 +48,7 @@ ul{list-style:none;margin:0;padding:0}
 #lines span{flex:1;min-width:0;overflow-wrap:anywhere}#lines button{border:0;background:none;color:var(--soft)}
 .hint{color:var(--soft);font-size:14px;margin:0}
 .none{padding:28px 16px;text-align:center;color:var(--soft)}#list .check{display:inline;padding:0;color:var(--ink);font-weight:600;text-decoration:underline}
-#more{width:100%;margin-top:12px}
+#more{width:100%;margin-top:12px}#hidden{border:0;background:none;color:var(--soft);font-size:14px;padding:4px 0;min-height:32px;text-decoration:underline}
 footer{color:var(--soft);font-size:14px;margin-top:20px}footer p{margin:0 0 6px}#lock{margin-top:8px}
 summary{cursor:pointer;padding:11px 0;font-weight:600;min-height:44px}
 summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anywhere}
@@ -89,6 +91,22 @@ summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anyw
 .off .verdict{margin:5px 0 0;line-height:1.15}
 .off.good{border-color:var(--good)}.off.good:not(.big){color:var(--good)}.off.warn{color:var(--bad);border-color:var(--bad)}
 @media(max-width:380px){.row{gap:5px}.row button{padding-inline:6px}#filters select{padding-inline:5px}main{padding-inline:12px}}
+#pitch{margin:6px 0 0;font-size:14px;color:var(--soft)}#pitch b{color:var(--ink);font-weight:600}
+h1 small{display:block;font-size:14px;font-weight:600;color:var(--soft);letter-spacing:0}
+h1 small:empty{display:none}
+#kept{margin-top:10px}#kept.wait{color:var(--ink);font-weight:600}
+#profiles{border-top:1px solid var(--line)}
+#people li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:8px}
+#people li>span{flex:1 1 90px;min-width:0;overflow-wrap:anywhere}#people small{display:block;color:var(--soft);font-size:13px}#people .bad{color:var(--bad)}
+#people button{border:0;background:none;color:var(--soft);font-size:15px;padding-inline:6px}#people button.sure{color:var(--bad);font-weight:600}
+#askGoogle{border-top:1px solid var(--line)}#askGoogle .row{margin:8px 0 12px}.plain{display:inline!important;padding:0!important;color:var(--good)!important}
+#google{width:min(680px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}#google::backdrop{background:#0008}#google h2{font-size:18px;margin:0 0 8px;overflow-wrap:anywhere}#g-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}#g-from li{padding:8px 0;border-top:1px solid var(--line)}#g-from a{color:var(--good);overflow-wrap:anywhere}#g-more{margin:12px 0;overflow:auto}#g-close{width:100%}
+#tellMe{border-top:1px solid var(--line)}#a-all{display:grid;gap:6px;padding-bottom:10px}.tick{display:flex;gap:10px;align-items:center;min-height:44px}.tick input{width:20px;height:20px;margin:0;flex:none}.pick{display:flex;gap:10px;align-items:center;justify-content:space-between}.pick select{width:auto}
+#list .more{float:right;min-width:44px;border:0;background:none;color:var(--soft);font-size:20px;line-height:1;padding:8px 12px}
+#list .say{clear:both;display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}#list .say button{font-size:14px;padding:6px 12px}#list li.hid{opacity:.55}
+#switches li{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line)}#switches span{flex:1;min-width:0}#switches small{display:block;font-size:13px}#switches button{border:0;background:none;color:var(--good);font-size:14px}
+#addPerson,#made{display:grid;gap:10px;margin:10px 0}#addPerson label{font-size:14px;color:var(--soft)}#addPerson input{margin-top:4px;color:var(--ink)}
+#personWord{font-family:ui-monospace,Menlo,Consolas,monospace}#madeText{color:var(--ink);overflow-wrap:anywhere}#copyMade{color:var(--good);font-weight:600}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -103,7 +121,8 @@ summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anyw
   <p id="no" role="alert"></p>
 </form>
 <div id="in" hidden>
-<header><h1>Deal scanner</h1><span id="when" role="status"></span></header>
+<header><h1>Deal scanner<small id="me"></small></h1><span id="when" role="status"></span></header>
+<p id="pitch"></p>
 <div class="find">
   <div class="row" role="group" aria-label="What to show"><button data-k="drop">Items</button><button data-k="sale">Sales</button><button data-k="code">Codes</button><button data-k="mine" id="mine">My list</button></div>
   <div id="filters" class="find" style="margin:0">
@@ -131,23 +150,75 @@ summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anyw
   <form id="add" hidden>
     <div class="row"><input id="line" placeholder="air purifier under 150" aria-label="What to look for" maxlength="120" autocomplete="off"><button class="main small">Add</button></div>
     <ul id="lines"></ul>
-    <p class="hint" style="margin-top:8px">Try “lego 40%” or “cat litter -scoop”. Searches stay encrypted on this device.</p>
-    <details id="alerts">
+    <p class="hint" id="kept" role="status"></p>
+    <p class="hint" style="margin-top:8px">Try “lego 40%” or “cat litter -scoop”.</p>
+    <details id="alerts" hidden>
       <summary>Phone alerts <span id="sync"></span></summary>
       <p class="hint">Update the scanner’s encrypted copy (DEAL_WATCH) after each edit. Link status reflects the last saved page. Removing a search here won’t stop an earlier copy. Canada Computers links can trigger direct checks. Other links match collected listings. Shoppers page checks are paused. Phone delivery needs Pushover setup.</p>
       <button type="button" id="copy">Copy encrypted list</button>
     </details>
   </form>
+  <details id="tellMe" hidden>
+    <summary>Alerts <span id="tellState"></span></summary>
+    <label class="tick"><input type="checkbox" id="a-on"> Send me alerts</label>
+    <div id="a-all">
+      <p class="hint">How</p>
+      <label class="tick" id="w-app"><input type="checkbox" id="a-app"> Home Assistant app</label>
+      <label class="tick"><input type="checkbox" id="a-push"> Notifications from this browser</label>
+      <label class="tick" id="w-mail"><input type="checkbox" id="a-mail"> E-mail</label>
+      <input id="a-mailto" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-label="E-mail address for alerts" hidden>
+      <label class="tick" id="w-text"><input type="checkbox" id="a-text"> Text message</label>
+      <input id="a-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="519 555 0123" aria-label="Number for texts" hidden>
+      <div class="row" id="a-code" hidden><input id="a-codein" inputmode="numeric" maxlength="6" placeholder="Code" aria-label="Code you received"><button type="button" class="small" id="a-codeok">Confirm</button></div>
+      <p class="hint" id="a-ways"></p>
+      <p class="hint">What</p>
+      <label class="tick"><input type="checkbox" id="a-list"> My list, when the price is reached or the score is 65 or more</label>
+      <label class="tick"><input type="checkbox" id="a-claims"> Also on my list: 40% off or more that nobody has checked yet</label>
+      <label class="tick"><input type="checkbox" id="a-best"> Any item with a score of 80 or more</label>
+      <p class="hint">For a whole store or category, save it on My list first, for example Best Buy with Electronics and 40%.</p>
+      <p class="hint">When</p>
+      <label class="tick"><input type="checkbox" id="a-quiet"> Silent between</label>
+      <div class="row" id="a-hours" hidden><select id="a-from" aria-label="Silent from"></select><select id="a-to" aria-label="Silent until"></select></div>
+      <label class="pick">At most a day<select id="a-most"><option>5</option><option>10</option><option>20</option><option>50</option></select></label>
+      <button type="button" id="a-test">Send a test</button>
+    </div>
+  </details>
+  <details id="askGoogle" hidden>
+    <summary>Ask Google <span id="g-state"></span></summary>
+    <p class="hint">With a Gemini key of your own, “Ask Google” searches for today’s price of one thing when you press it. The key stays on this device, locked, and goes only to Google. <a class="past plain" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Make a key</a></p>
+    <div class="row"><input id="g-key" type="password" autocomplete="off" placeholder="Gemini key" aria-label="Gemini key"><button type="button" class="small" id="g-save">Save</button><button type="button" class="small" id="g-drop">Remove</button></div>
+  </details>
+  <details id="profiles" hidden>
+    <summary>Profiles <span id="howMany"></span></summary>
+    <ul id="people"></ul>
+    <form id="addPerson">
+      <label>Name<input id="personName" maxlength="30" autocomplete="off" required></label>
+      <label>Password<input id="personWord" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <div class="row"><button type="button" id="suggest">Another password</button><button class="main" id="makePerson">Make profile</button></div>
+    </form>
+    <div id="made" hidden><p class="hint" id="madeText"></p><button type="button" id="copyMade">Copy address and password</button></div>
+    <p class="hint">Each profile has its own list, and no profile sees another one. The home machine has to open every list to search for it, so whoever runs it could read them. Everybody sees the same deals.</p>
+  </details>
 </div>
 <p id="notice" role="status"></p>
 <p id="feedStatus" role="alert"></p>
 <p id="count" role="status"></p>
+<button id="hidden" type="button" hidden></button>
 <ul id="list"></ul>
 <button id="more" hidden>Show more</button>
 <footer><div id="foot"></div><button id="lock">Sign out on this device</button></footer>
 </div>
 </main>
+<dialog id="google" aria-labelledby="g-what">
+  <h2 id="g-what"></h2>
+  <p class="hint"><b>Google’s answer, not checked.</b> An AI can show old or wrong prices. It is not kept anywhere and is gone when you close it.</p>
+  <div id="g-text" role="status"></div>
+  <ul id="g-from"></ul>
+  <div id="g-more"></div>
+  <button type="button" class="main" id="g-close">Close</button>
+</dialog>
 <script src="match.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

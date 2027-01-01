@@ -51,7 +51,10 @@ globalThis.DealSearch = (() => {
     if (group === "Pets") terms.add("supply");
     // Camel cuts the middle out of a long Amazon name ("Mome...fe"): keep the two broken ends.
     const cut = [...plain(d.t).matchAll(/([\p{L}\p{N}]*)(?:\.{3}|…)([\p{L}\p{N}]*)/gu)].map(m => [m[1], m[2]]);
-    return { ...d, group, terms, cut };
+    // "Snowblower" and "snow blower", "air fryer" and "airfryer": neighbours also count as one word, but only as the whole word.
+    const row = tokens(clean(d.t)), joined = new Set();
+    for (let i = 1; i < row.length; i++) if (row[i - 1].length > 2 && row[i].length > 2 && !/\d/.test(row[i - 1] + row[i])) joined.add(stem(row[i - 1] + row[i]));
+    return { ...d, group, terms, cut, joined };
   };
 
   function product(q) {
@@ -96,7 +99,8 @@ globalThis.DealSearch = (() => {
     if (w.id) return w.id === d.id || w.id === d.alias || (w.exact && w.exact === d.alias);
     if (w.exact) return w.exact === d.u || w.exact === d.alias || w.exact === d.id;
     if (w.no.some(t => d.terms.has(t))) return false;
-    return w.yes.every(x => d.terms.has(x) ||
+    const pair = i => d.terms.has(w.yes[i] + w.yes[i + 1]) || d.terms.has(stem(w.yes[i] + w.yes[i + 1]));
+    return w.yes.every((x, i) => d.terms.has(x) || d.joined?.has(x) || (i + 1 < w.yes.length && pair(i)) || (i > 0 && pair(i - 1)) ||
       (x.length >= 4 && !/\d/.test(x) && ([...d.terms].some(y => y.startsWith(x)) || broken(x, d.cut, w.yes.length > 2 ? 2 : 3))));
   }
   // How good a price is, 0 to 100, from recorded prices only. No claim of a store and no AI goes in. Null while there are too few.

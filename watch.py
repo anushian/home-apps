@@ -2,18 +2,15 @@
 """python3 watch.py status.json   Prints "go" when the home machine has missed a round, otherwise why not.
 
 Reads only the times in status.json. Knows nothing about the program it wakes."""
-from datetime import datetime
 import json
 import sys
 import time
-from zoneinfo import ZoneInfo
 
 QUIET, EVERY = 35 * 60, 25 * 60  # a round every 30 minutes at home; the same numbers as in the program
 
 
 def look(status, now):
-    local = datetime.fromtimestamp(now, ZoneInfo("America/Toronto"))
-    if not 6 <= local.hour <= 22 or local.minute % 30 < 7:
+    if now % 1800 < 7 * 60:  # its round is at 7 and 37 minutes past
         return "not a time for a round"
     home, last = (status.get(k) if isinstance(status.get(k), (int, float)) else 0 for k in ("home", "at"))
     if 0 <= now - home < QUIET:

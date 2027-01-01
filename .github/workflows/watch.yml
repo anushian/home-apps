@@ -1,11 +1,10 @@
-# Looks every 10 minutes by day whether the home machine has missed a round, and wakes the backup if so.
+# Looks every 10 minutes, day and night, whether the home machine has missed a round, and wakes the backup if so.
 # Free, because this repository is public. Does nothing until the secret DEAL_START is there.
 name: Watch the home machine
 
 on:
   schedule:
-    - cron: '9,19,29,39,49,59 10-23 * * *'   # UTC. watch.py keeps to 6 am to 10:59 pm Toronto
-    - cron: '9,19,29,39,49,59 0-3 * * *'
+    - cron: '9,19,29,39,49,59 * * * *'
   workflow_dispatch:
 
 permissions:
