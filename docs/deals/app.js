@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), STEP = 40, all = s => document.quer
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) ?? or; } catch { return or; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
-const { categories, index, rule, useful, fits, product } = DealSearch;
+const { categories, index, rule, useful, fits, product, score } = DealSearch;
 const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const b64 = b => btoa(Array.from(new Uint8Array(b), c => String.fromCharCode(c)).join(""));
 const encode = s => new TextEncoder().encode(s);
@@ -110,10 +110,14 @@ const worth = d => {
   if (!d.p) return d.d || 0;
   if (!d.w) return 0;
   const reference = Math.min(d.w, d.regular ?? d.typical ?? d.w);
-  return 100 * Math.max(0, (reference - d.p) / reference) * Math.log2(1 + Math.max(0, reference - d.p)) * (d.least ? 0.5 : 1);
+  // A claim nobody has checked counts for three quarters: 15 of 19 such claims at Best Buy held up (NOTES.md, 1 Jan 2027).
+  const claim = (d.via || d.basis === "listed") && !(d.regular ?? d.typical) ? 0.75 : 1;
+  return 100 * Math.max(0, (reference - d.p) / reference) * Math.log2(1 + Math.max(0, reference - d.p)) * (d.least ? 0.5 : claim);
 };
+// Best deals: first what the recorded prices call good, then claims and fair prices, last what they call no deal.
+const tier = d => { const s = score(d); return s == null ? 1 : s >= 65 ? 2 : s >= 50 ? 1 : 0; };
 function past(url, text) { const a = el("a", "past", text); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
-// Manual second opinions. Never send an item identifier or search to the tracker automatically.
+// Manual second opinions. Nothing goes to a tracker by itself. Only a tap on "Price history" tells it which item.
 const trackers = new Map([
   ["Home Depot Canada", "home-depot"], ["RONA", "rona"], ["Princess Auto", "princess-auto"], ["Staples Canada", "staples"],
   ["Sport Chek", "sport-chek"], ["Visions Electronics", "visions"], ["Walmart Canada", "walmart"],
@@ -122,7 +126,32 @@ const trackers = new Map([
 trackers.set("Newegg Canada", ["Lowvyn", "https://lowvyn.com/"]);
 trackers.set("Shoppers Drug Mart", ["Price Dropper", "https://www.pricedropper.ca/retailer/shoppersdrugmart"]);
 trackers.set("London Drugs", ["Price Dropper", "https://www.pricedropper.ca/retailer/london-drugs"]);
-const day = t => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric" });
+const day = t => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric",
+  ...(Math.abs(Date.now() / 1000 - t) > 300 * 86400 ? { year: "numeric" } : {}) });
+// Lowvyn opens at the item itself for these stores, free and without an account.
+function exact(d) {
+  const m = d.via && /^https:\/\/dealscanner\.ca\/deal\/(bestbuy|newegg)\/([A-Za-z0-9_.-]+)$/.exec(d.u);
+  const item = m ? { bestbuy: "https://www.bestbuy.ca/en-ca/product/", newegg: "https://www.newegg.ca/p/" }[m[1]] + m[2] :
+    /^https:\/\/www\.canadacomputers\.com\/en\/[^?#]*\/\d+\//.test(d.u) ? d.u : "";
+  return item && "https://lowvyn.com/check-deal?url=" + encodeURIComponent(item);
+}
+// What the recorded prices say, in two words. Without them the discount is only the store's claim.
+function verdict(d) {
+  if (d.k !== "drop" || !d.p) return null;
+  const s = score(d);
+  return s == null ? ["", d.least ? "Not lowest" : "Not proven"] : s >= 80 ? ["good", "Great deal"] : s >= 65 ? ["good", "Good deal"] :
+    s >= 50 ? ["", "Fair price"] : s >= 30 ? ["warn", "Better wait"] : ["warn", "Not a deal"];
+}
+// The big sale days of the year, for lack of anything better. They say nothing about one item.
+const nth = (y, month, weekday, n) => new Date(Date.UTC(y, month, 1 + (weekday - new Date(Date.UTC(y, month, 1)).getUTCDay() + 7) % 7 + 7 * (n - 1), 12)) / 1000;
+const SALES = [["the Super Bowl", y => nth(y, 1, 0, 2), ["Electronics"]], ["Father’s Day", y => nth(y, 5, 0, 3), ["Tools & auto", "Outdoors & sports"]],
+  ["Black Friday", y => nth(y, 10, 4, 4) + 86400], ["Boxing Day", y => Date.UTC(y, 11, 26, 12) / 1000]];
+function bigSale(group, now = Date.now() / 1000) {
+  if (["Food & household", "Pets", "Health & beauty"].includes(group)) return null;
+  const year = new Date(now * 1000).getUTCFullYear();
+  return [year, year + 1].flatMap(y => SALES.filter(s => !s[2] || s[2].includes(group)).map(s => [s[0], s[1](y)]))
+    .filter(s => s[1] > now + 3 * 86400).sort((a, b) => a[1] - b[1])[0];
+}
 // A promo code: tap to copy. Nothing is sent anywhere, and only the store can say whether it still works.
 function codeRow(d) {
   const li = el("li"), a = el("a"), off = el("span", "off"), r = el("span"), copy = el("button", "copy"), word = el("span", "", "Copy");
@@ -143,38 +172,45 @@ function codeRow(d) {
 }
 function row(d) {
   if (d.k === "code") return codeRow(d);
-  const usual = d.regular ?? d.typical;
-  const highlight = d.d >= 50 && !d.least && usual && d.p <= usual / 2;  // only with prices of our own to back it
-  const li = el("li"), a = el("a"), off = el("span", "off" + (highlight ? " big" : "")), r = el("span"), about = el("div", "about");
+  const points = score(d);
+  const li = el("li"), a = el("a"), off = el("span", "off" + (points >= 80 ? " big" : "")), r = el("span"), about = el("div", "about");
   a.href = /^https:\/\//.test(d.u) ? d.u : "#"; a.target = "_blank"; a.rel = "noopener noreferrer";
   if (d.k === "sale") off.append(el("small", "", d.d ? "up to" : ""), d.d ? d.d + "%" : "Sale");
-  else {
-    if (d.via || d.basis) off.append(el("small", "", d.basis || "listed"));
+  else if (points != null) {
+    off.append(el("small", "", "Score"), String(points));
+    off.title = "Deal score " + points + " of 100";
+  } else {
+    if (d.via || d.basis) off.append(el("small", "", d.basis === "observed" ? "observed" : "claimed"));
     if (d.d) off.append(d.d + "%");
     else off.append(el("small", "", d.origin?.includes("flyer") || d.origin === "Flyer" ? "Flyer" : "Price"));
   }
+  const says = verdict(d);
+  if (says) { off.append(el("small", "verdict", says[1])); if (says[0]) off.classList.add(says[0]); }
   r.append(el("span", "name", d.t));
   if (d.p) {
     const p = el("div", "price", money(d.p)); if (d.w) p.append(el("s", "", money(d.w))); r.append(p);
+    const poor = points != null && points < 50;
     if (d.regular) {
       const gap = Math.round(100 * (d.regular - d.p)) / 100;
       const label = gap ? money(Math.abs(gap)) + (gap > 0 ? " below" : " above") : "Same as";
-      r.append(el("span", "estimate" + (gap <= 0 ? " warn" : ""), label + " the usual observed price of " + money(d.regular)));
-    } else if (d.direct && !d.least) {
-      r.append(el("span", "estimate", "Building price history"));
+      r.append(el("span", "estimate" + (poor ? " warn" : ""), label + " its usual price of " + money(d.regular)));
     } else if (d.typical) {
       const diff = Math.round(100 * (d.typical - d.p)) / 100;
-      r.append(el("span", "estimate" + (diff <= 0 ? " warn" : ""), (diff === 0 ? "Same as" : money(Math.abs(diff)) + (diff > 0 ? " below" : " above")) +
-        " the typical deal price of " + money(d.typical)));
-    } else if (d.k === "drop" && !d.least) r.append(el("span", "estimate", "Too little history to judge"));
+      r.append(el("span", "estimate" + (poor ? " warn" : ""), (diff === 0 ? "Same as" : money(Math.abs(diff)) + (diff > 0 ? " below" : " above")) +
+        " its usual sale price of " + money(d.typical)));
+    } else if (d.k === "drop" && !d.least) r.append(el("span", "estimate", d.w && (d.via || d.direct) ? "Only the store’s claim so far" : "Too little history to judge"));
   }
-  if (d.since && d.at - d.since >= 7 * 86400) about.append(el("b", "", "Lowest seen on this feed since " + new Date(d.since * 1000).toLocaleDateString("en-CA")), " · ");
-  if (d.least) about.append(el("b", "was", "Has been " + money(d.least)), " · ");
+  if (d.least) about.append(el("b", "was", "Has been " + money(d.least) + (d.leastAt ? " on " + day(d.leastAt) : "")), " · ");
+  else if (d.last) about.append(el("b", "", "Last this low " + day(d.last)), " · ");
+  else if (d.low) about.append(el("b", "", "Lowest yet, before that " + money(d.low[1]) + " on " + day(d.low[0])), " · ");
+  else if (d.since && d.at - d.since >= 7 * 86400) about.append(el("b", "", "Lowest seen on this feed since " + new Date(d.since * 1000).toLocaleDateString("en-CA")), " · ");
+  if (d.again * 1000 > Date.now()) about.append(el("b", "", "Likely again by " + day(d.again)), " · ");
   if (before && d.first > before) about.append(el("b", "", "New"), " · ");
   about.append([d.s, d.origin, d.checked ? "checked " + ago(d.checked) : ago(d.at), d.via ? "via " + d.via : "", d.ad ? "sponsored post" : "", want.sort === "group" ? d.group : ""].filter(Boolean).join(" · "));
   r.append(about); a.append(off, r); li.append(a);
   if (/^https:\/\/ca\.camelcamelcamel\.com\/product\//.test(d.h)) li.append(past(d.h, "Price history"));
-  const tracker = (d.via || d.direct) && trackers.get(d.s);
+  const found = exact(d), tracker = !found && (d.via || d.direct) && trackers.get(d.s);
+  if (found) li.append(past(found, "Price history"));
   if (d.k === "drop" && (d.direct || product(d.u) === d.u)) {
     const details = el("details"); details.dataset.key = d.id || d.u;
     const saved = lines.find(x => x.item && (x.id ? x.id === d.id || x.q === d.alias : x.q === d.u || x.q === d.alias));
@@ -197,7 +233,12 @@ function row(d) {
     if (d.direct) details.append(el("p", "hint", "Store code " + d.sku + (d.regular ? " · Median on " + d.days + " earlier non-sale dates in 90 days." : " · Only prices this scanner saw.")));
     for (const [days, low] of Object.entries(d.lows || {}))
       details.append(el("p", "hint", "Earlier low in " + days + " days · " + money(low)));
-    if (d.typical) details.append(el("p", "hint", "Typical is the median of deals on " + d.days + " earlier dates in the last 90 days. Regular prices may differ."));
+    if (points != null) details.append(el("p", "hint", "Score " + points + " of 100: how this price compares with the " + d.days + " earlier days recorded and with its lowest. In a test on old grocery sales, a score of 80 or more was beaten within three months 7 times in 100, one below 30 59 times in 100."));
+    const next = bigSale(d.group);
+    if (d.least && d.last) details.append(el("p", "hint", "Last this low: " + day(d.last)));
+    if (d.again * 1000 > Date.now()) details.append(el("p", "hint", "Likely this low again by " + day(d.again) + ". A guess from its last " + d.times + " sales. On old grocery prices such guesses were right 7 times in 10."));
+    else if (next) details.append(el("p", "hint", "Too few sales of this item to guess the next one. The next big sale day is " + next[0] + ", " + day(next[1]) + "."));
+    if (d.typical) details.append(el("p", "hint", "The usual sale price is the middle one of its deals on " + d.days + " earlier days in the last 90. Its ordinary price is not known here."));
     for (const [t, p, ordinary] of [...(d.trail || [])].reverse()) {
       const line = el("div");
       line.append(new Date(t * 1000).toISOString().slice(0, 10) + (ordinary === true ? " · regular" : ""), el("b", "", money(p)));
@@ -235,15 +276,15 @@ function draw() {
   const item = mine ? "" : query.exact;
   const onList = data.deals.filter(d => wishes.some(w => fits(w, d)));
   const hit = mine ? onList : data.deals.filter(d => fits(query, d));
-  const by = { best: (a, b) => worth(b) - worth(a), at: (a, b) => b.at - a.at, d: (a, b) => (b.d || 0) - (a.d || 0),
-    saving: (a, b) => savingOf(b) - savingOf(a), p: (a, b) => a.p - b.p, group: (a, b) => a.group.localeCompare(b.group) }[mine ? "best" : want.sort];
+  const by = { best: (a, b) => tier(b) - tier(a) || worth(b) - worth(a), at: (a, b) => b.at - a.at, d: (a, b) => (b.d || 0) - (a.d || 0),
+    saving: (a, b) => savingOf(b) - savingOf(a), score: (a, b) => (score(b) ?? -1) - (score(a) ?? -1), p: (a, b) => a.p - b.p, group: (a, b) => a.group.localeCompare(b.group) }[mine ? "best" : want.sort];
   hit.sort((a, b) => (by && by(a, b)) || b.at - a.at);
   all("[data-k]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === want.k));
   all("[data-d]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.d === minimum()));
   $("mine").textContent = "My list" + (onList.length ? " (" + onList.length + ")" : "");
   $("filters").hidden = mine; $("add").hidden = !mine;
   $("priceFilter").hidden = sale;
-  for (const opt of $("sort").options) opt.disabled = opt.hidden = sale && ["p", "saving"].includes(opt.value);
+  for (const opt of $("sort").options) opt.disabled = opt.hidden = sale && ["p", "saving", "score"].includes(opt.value);
   for (const id of ["group", "shop", "sort", "top"]) $(id).value = want[id];
   $("summary").textContent = [want.group, want.shop, minimum() ? minimum() + "%+" : "", !sale && want.top ? "≤ $" + want.top : "",
     want.sort === "best" ? "" : $("sort").selectedOptions[0]?.text].filter(Boolean).join(" · ");
@@ -277,7 +318,7 @@ function draw() {
   }
   const issues = data.from.filter(f => f.why);
   $("feedStatus").textContent = quiet() + (issues.length ? "Some prices may be stale. See source status below." : "");
-  $("foot").replaceChildren(el("p", "", "Prices include only items checked here. Listed discounts use the advertised comparison. Observed discounts use earlier non-sale prices. DealScanner.ca listings are delayed. Confirm price and stock at the store."), coverage,
+  $("foot").replaceChildren(el("p", "", "Prices include only items checked here. A claimed discount is the store’s own word. An observed one uses earlier non-sale prices seen here. DealScanner.ca listings are delayed. Confirm price and stock at the store."), coverage,
     ...issues.map(f => el("p", "", f.n + ": " + f.why + (f.ok ? ", last answer " + ago(f.ok) : ""))));
   if (item.startsWith("https://www.amazon.ca/dp/")) {
     const li = el("li", "none", "From the link you pasted:"), a = past("https://ca.camelcamelcamel.com/product/" + item.split("/").pop(), "See this item's price history");

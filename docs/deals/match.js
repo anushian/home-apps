@@ -99,5 +99,23 @@ globalThis.DealSearch = (() => {
     return w.yes.every(x => d.terms.has(x) ||
       (x.length >= 4 && !/\d/.test(x) && ([...d.terms].some(y => y.startsWith(x)) || broken(x, d.cut, w.yes.length > 2 ? 2 : 3))));
   }
-  return { categories, index, rule, useful, fits, product };
+  // How good a price is, 0 to 100, from recorded prices only. No claim of a store and no AI goes in. Null while there are too few.
+  // Tried on 57,363 grocery sales of 2026 (NOTES.md): cheaper again within 90 days at 80 and more 7 %, 65 up 12 %, 50 up 21 %, 30 up 37 %, below 59 %.
+  const ramp = (x, points) => {
+    const i = points.findIndex(p => x < p[0]);
+    if (i === 0) return points[0][1];
+    if (i < 0) return points.at(-1)[1];
+    const [a, b] = [points[i - 1], points[i]];
+    return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+  };
+  const REGULAR = [[-0.2, 0], [0, 25], [0.1, 45], [0.25, 70], [0.5, 90], [0.7, 100]];  // against its ordinary price
+  const SALE = [[-0.3, 5], [0, 55], [0.15, 78], [0.3, 92], [0.5, 100]];                // against what it costs when on sale
+  function score(d) {
+    const usual = d.regular ?? d.typical, known = d.regular != null;
+    if (d.k !== "drop" || !(d.p > 0) || !(usual > 0)) return null;
+    const over = d.least ? d.p / d.least - 1 : 0;
+    const rest = over <= 0.01 ? (known ? 8 : 5) : -Math.min(known ? 30 : 25, (known ? 100 : 60) * over);
+    return Math.round(Math.max(0, Math.min(100, ramp(1 - d.p / usual, known ? REGULAR : SALE) + rest)));
+  }
+  return { categories, index, rule, useful, fits, product, score };
 })();
