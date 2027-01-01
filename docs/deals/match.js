@@ -49,7 +49,9 @@ globalThis.DealSearch = (() => {
       if (related.length === 1 && terms.has(general)) terms.add(related[0]);
     }
     if (group === "Pets") terms.add("supply");
-    return { ...d, group, terms };
+    // Camel cuts the middle out of a long Amazon name ("Mome...fe"): keep the two broken ends.
+    const cut = [...plain(d.t).matchAll(/([\p{L}\p{N}]*)(?:\.{3}|…)([\p{L}\p{N}]*)/gu)].map(m => [m[1], m[2]]);
+    return { ...d, group, terms, cut };
   };
 
   function product(q) {
@@ -76,12 +78,16 @@ globalThis.DealSearch = (() => {
       (_, p) => { cap = Math.min(cap, +p); return " "; });
     s = s.replace(/(?:\b(?:at least|over|min)\s*)?\b(\d{1,2})\s*(?:%|percent\b)(?:\s*(?:off|or more)\b)?|\bhalf price\b/,
       (_, p) => { min = Math.max(min, +(p || 50)); return " "; });
+    // "24 inch monitor" also has to find 24" and 24-in: the number is what counts.
+    s = s.replace(/\b(\d{1,3}(?:\.\d+)?)\s*-?\s*(?:inch(?:es)?|in)\b/g, "$1 ");
     const no = [...s.matchAll(/(?:^|\s)-([\p{L}\p{N}]+)/gu)].map(x => stem(x[1]));
     s = s.replace(/(^|\s)-[\p{L}\p{N}]+/gu, " ");
     s = s.replace(/\b[a-z0-9]+(?:-[a-z0-9]+)+\b/g, w => /\d/.test(w) ? w.replace(/-/g, "") : w);
     const yes = tokens(s).filter(w => !["any", "anything", "everything", "a", "an", "the", "or", "and", "for"].includes(w)).map(stem);
     return { id, yes, no, group, shop, kind, cap, min, exact };
   }
+  // Two letters are only enough when the search has other words that fit too ("laptop desk" is not "Laptop De...").
+  const broken = (x, cut = [], least) => cut.some(([a, b]) => (a.length >= least && a.length < x.length && x.startsWith(a)) || (b.length > 2 && b.length < x.length && x.endsWith(b)));
   const useful = w => !!(w.id || w.exact || w.yes.length || w.group || w.shop || w.min >= 30);
   function fits(w, d) {
     if ((w.kind && w.kind !== d.k) || (w.group && w.group !== d.group) || (w.shop && w.shop !== d.s)) return false;
@@ -91,7 +97,7 @@ globalThis.DealSearch = (() => {
     if (w.exact) return w.exact === d.u || w.exact === d.alias || w.exact === d.id;
     if (w.no.some(t => d.terms.has(t))) return false;
     return w.yes.every(x => d.terms.has(x) ||
-      (x.length >= 4 && !/\d/.test(x) && [...d.terms].some(y => y.startsWith(x))));
+      (x.length >= 4 && !/\d/.test(x) && ([...d.terms].some(y => y.startsWith(x)) || broken(x, d.cut, w.yes.length > 2 ? 2 : 3))));
   }
   return { categories, index, rule, useful, fits, product };
 })();

@@ -124,7 +124,7 @@ trackers.set("Shoppers Drug Mart", ["Price Dropper", "https://www.pricedropper.c
 trackers.set("London Drugs", ["Price Dropper", "https://www.pricedropper.ca/retailer/london-drugs"]);
 function row(d) {
   const usual = d.regular ?? d.typical;
-  const highlight = d.d >= 50 && !d.least && (usual ? d.p <= usual / 2 : !d.via && !d.direct);
+  const highlight = d.d >= 50 && !d.least && usual && d.p <= usual / 2;  // only with prices of our own to back it
   const li = el("li"), a = el("a"), off = el("span", "off" + (highlight ? " big" : "")), r = el("span"), about = el("div", "about");
   a.href = /^https:\/\//.test(d.u) ? d.u : "#"; a.target = "_blank"; a.rel = "noopener noreferrer";
   if (d.k === "sale") off.append(el("small", "", d.d ? "up to" : ""), d.d ? d.d + "%" : "Sale");
@@ -146,7 +146,7 @@ function row(d) {
       const diff = Math.round(100 * (d.typical - d.p)) / 100;
       r.append(el("span", "estimate" + (diff <= 0 ? " warn" : ""), (diff === 0 ? "Same as" : money(Math.abs(diff)) + (diff > 0 ? " below" : " above")) +
         " the typical deal price of " + money(d.typical)));
-    } else if (d.via && !d.least) r.append(el("span", "estimate", "Too little history to judge"));
+    } else if (d.k === "drop" && !d.least) r.append(el("span", "estimate", "Too little history to judge"));
   }
   if (d.since && d.at - d.since >= 7 * 86400) about.append(el("b", "", "Lowest seen on this feed since " + new Date(d.since * 1000).toLocaleDateString("en-CA")), " · ");
   if (d.least) about.append(el("b", "was", "Has been " + money(d.least)), " · ");
@@ -156,7 +156,7 @@ function row(d) {
   if (/^https:\/\/ca\.camelcamelcamel\.com\/product\//.test(d.h)) li.append(past(d.h, "Price history"));
   const tracker = (d.via || d.direct) && trackers.get(d.s);
   if (d.k === "drop" && (d.direct || product(d.u) === d.u)) {
-    const details = el("details");
+    const details = el("details"); details.dataset.key = d.id || d.u;
     const saved = lines.find(x => x.item && (x.id ? x.id === d.id || x.q === d.alias : x.q === d.u || x.q === d.alias));
     const label = saved ? "Watching ≤ " + money(+saved.top) : "Watch item";
     details.append(el("summary", "", label + (tracker ? " & history" : d.trail?.length ? " & prices" : "")));
@@ -168,7 +168,7 @@ function row(d) {
     amount.setAttribute("aria-label", "Maximum price in dollars for " + d.t);
     form.append(el("span", "", "Watch at or below ($)"), amount, button);
     form.onsubmit = event => {
-      event.preventDefault();
+      event.preventDefault(); details.open = false;
       const watch = { q: d.u, id: d.id, item: d.t.slice(0, 120) + " · " + d.s, kind: "drop", top: amount.valueAsNumber.toFixed(2) };
       change([watch, ...lines.filter(x => x !== saved)]);
     };
@@ -195,7 +195,21 @@ const describe = x => typeof x === "string" ? x : [x.item || x.q, x.group, x.sho
 // Start browsing at 20%. An item search starts at any price, unless a percentage was deliberately selected.
 const minimum = () => !want.explicit && ($("q").value.trim() || want.shop || want.group || want.top) ? 0 : want.d;
 const current = () => ({ q: $("q").value.trim(), kind: want.k, off: minimum(), top: want.k === "drop" ? want.top : "", group: want.group, shop: want.shop });
+// A new list must not close what is being read, or lose a price that is being typed.
+const opened = () => new Map([...all("#list details[open]")].map(x => [x.dataset.key, x.querySelector("input")?.value]));
+function reopen(was) {
+  for (const x of all("#list details")) if (was.has(x.dataset.key)) {
+    x.open = true;
+    const input = x.querySelector("input"); if (input) input.value = was.get(x.dataset.key);
+  }
+}
+// The scanner works 6 am to 10:37 pm Toronto. Say so when it has gone quiet.
+function quiet(now = Date.now()) {
+  const hour = +new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", hour: "numeric", hourCycle: "h23" }).format(now);
+  return data.at && hour >= 7 && hour <= 22 && now / 1000 - data.at > 75 * 60 ? "No new list for a while (last one " + ago(data.at) + "). The scanner may be off. " : "";
+}
 function draw() {
+  const was = opened();
   const mine = want.k === "mine", sale = want.k === "sale", query = rule(current());
   const wishes = lines.map(rule).filter(useful);
   const item = mine ? "" : query.exact;
@@ -242,16 +256,16 @@ function draw() {
     coverage.append(item);
   }
   const issues = data.from.filter(f => f.why);
-  $("feedStatus").textContent = issues.length ? "Some prices may be stale. See source status below." : "";
+  $("feedStatus").textContent = quiet() + (issues.length ? "Some prices may be stale. See source status below." : "");
   $("foot").replaceChildren(el("p", "", "Prices include only items checked here. Listed discounts use the advertised comparison. Observed discounts use earlier non-sale prices. DealScanner.ca listings are delayed. Confirm price and stock at the store."), coverage,
     ...issues.map(f => el("p", "", f.n + ": " + f.why + (f.ok ? ", last answer " + ago(f.ok) : ""))));
   if (item.startsWith("https://www.amazon.ca/dp/")) {
     const li = el("li", "none", "From the link you pasted:"), a = past("https://ca.camelcamelcamel.com/product/" + item.split("/").pop(), "See this item's price history");
     a.className = "check"; li.append(el("br"), a, el("p", "hint", "Save search to watch this item in the feeds."));
-    $("list").replaceChildren(li, ...hit.slice(0, n).map(row)); $("more").hidden = hit.length <= n; $("count").textContent = "";
+    $("list").replaceChildren(li, ...hit.slice(0, n).map(row)); reopen(was); $("more").hidden = hit.length <= n; $("count").textContent = "";
     return;
   }
-  $("list").replaceChildren(...(hit.length ? hit.slice(0, n).map(row) : [none]));
+  $("list").replaceChildren(...(hit.length ? hit.slice(0, n).map(row) : [none])); reopen(was);
   $("more").hidden = hit.length <= n;
 }
 const set = x => {
