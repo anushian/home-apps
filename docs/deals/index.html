@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com/anushian/home-apps/deals/; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="deals-from" content="https://raw.githubusercontent.com/anushian/home-apps/deals/">
+<title>Deal scanner</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f4f1;--card:#fff;--ink:#191c1a;--soft:#5a625c;--line:#dcdfd9;--tag:#ffd02e;--tagink:#1d1800;--good:#0b6b43;--bad:#a3271b;--press:#191c1a;--pressink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#101211;--card:#1a1d1b;--ink:#eef0ec;--soft:#a5ada7;--line:#2d322f;--good:#6fd6a4;--bad:#ff9a8d;--press:#eef0ec;--pressink:#101211}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-size:22px;line-height:1.2;margin:0;letter-spacing:-.01em}
+#when{color:var(--soft);font-size:14px;text-align:right}
+.find{display:grid;gap:10px;margin:14px 0 12px}
+input,select,button{font:inherit;color:inherit}
+input:not([type=checkbox]),select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.row>.small{flex:none}
+button{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+button[aria-pressed=true],button.main{background:var(--press);color:var(--pressink);border-color:var(--press)}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+#door{max-width:360px;margin:18vh auto 0;display:grid;gap:12px}
+#door label.keep{display:flex;gap:10px;align-items:center;min-height:44px}#door input[type=checkbox]{width:20px;height:20px;margin:0}
+#no{color:var(--bad);margin:0;min-height:1.4em}
+#count{color:var(--soft);font-size:14px;margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0}
+#list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#list li+li{border-top:1px solid var(--line)}
+#list a{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px;color:inherit;text-decoration:none}
+#list a:active{background:var(--bg)}
+.off{align-self:start;text-align:center;font-weight:700;font-size:18px;line-height:1;padding:10px 2px;border-radius:8px;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.off.big{background:var(--tag);color:var(--tagink);border-color:var(--tag)}
+.off small{display:block;font-size:12px;font-weight:600;margin-bottom:3px}
+.name{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.price{font-weight:700;font-variant-numeric:tabular-nums}.price s{font-weight:400;color:var(--soft);margin-left:6px}
+.past{display:inline-block!important;padding:0 12px 12px 88px!important;color:var(--soft)!important;font-size:14px;text-decoration:underline!important}
+.about{color:var(--soft);font-size:14px}.about b{color:var(--good);font-weight:600}.about b.was{color:var(--bad)}
+#lines li{display:flex;align-items:center;gap:8px;padding-left:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:8px}
+#lines span{flex:1;min-width:0;overflow-wrap:anywhere}#lines button{border:0;background:none;color:var(--soft)}
+.hint{color:var(--soft);font-size:14px;margin:0}
+.none{padding:28px 16px;text-align:center;color:var(--soft)}#list .check{display:inline;padding:0;color:var(--ink);font-weight:600;text-decoration:underline}
+#more{width:100%;margin-top:12px}
+footer{color:var(--soft);font-size:14px;margin-top:20px}footer p{margin:0 0 6px}#lock{margin-top:8px}
+summary{cursor:pointer;padding:11px 0;font-weight:600;min-height:44px}
+summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anywhere}
+#filters .find{margin:0}
+#filters summary{padding-bottom:8px}
+#save{white-space:nowrap}
+@media(max-width:490px){
+  #filters{position:relative}
+  #save{position:absolute;top:54px;right:0;width:112px;color:var(--good);font-weight:600;font-size:15px}
+  #filters #options>summary{padding-right:118px}
+  #summary{display:block;font-size:13px;line-height:1.4;margin-top:2px}
+  #filters #options[open]>summary{margin-bottom:4px}
+  #list li details{margin-left:12px}
+}
+#filterPanel{border-block:1px solid var(--line);padding:10px 0}
+#filterPanel label{font-size:14px;color:var(--soft)}
+#filterPanel select{font-size:16px;color:var(--ink);margin-top:4px}
+#reset,#copy{color:var(--good);font-weight:600}
+#notice{font-size:14px;color:var(--good);margin:0}
+#notice:empty{display:none}
+#feedStatus{color:var(--bad);font-size:14px;margin:0 0 8px}
+#feedStatus:empty{display:none}
+#alerts{border-top:1px solid var(--line);margin-top:12px}
+#alerts p{margin:0 0 10px}
+#list details{margin:0 12px 8px 88px;font-size:14px}
+#list details summary{color:var(--good);padding:8px 0}
+#list>li>.past{float:right;padding:8px 12px!important;min-height:44px}
+#list .target{clear:both;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0 0 12px}
+#list .target span{grid-column:1/-1}
+#list .target input{min-width:0;font-size:16px}
+#list .target button{background:var(--press);color:var(--pressink)}
+.sources .past{padding:0!important;color:var(--good)!important}
+#list details .past{padding:10px 0!important;color:var(--good)!important;min-height:44px}
+#list details div{display:flex;gap:8px;justify-content:space-between}
+#list .name,#list .about{overflow-wrap:anywhere}
+#list .price{font-variant-numeric:tabular-nums}
+#list .estimate{display:block;color:var(--soft);font-size:14px}
+#list .estimate.warn{color:var(--bad);font-weight:600}
+@media(max-width:380px){.row{gap:5px}.row button{padding-inline:6px}#filters select{padding-inline:5px}main{padding-inline:12px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<form id="door" hidden>
+  <h1>Deal scanner</h1>
+  <input type="text" name="username" value="deal scanner" autocomplete="username" hidden>
+  <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+  <label class="keep"><input id="keep" type="checkbox"> Keep me signed in on this device</label>
+  <button class="main" id="open">Open</button>
+  <p id="no" role="alert"></p>
+</form>
+<div id="in" hidden>
+<header><h1>Deal scanner</h1><span id="when" role="status"></span></header>
+<div class="find">
+  <div class="row" role="group" aria-label="What to show"><button data-k="drop">Item prices</button><button data-k="sale">Store sales</button><button data-k="mine" id="mine">My list</button></div>
+  <div id="filters" class="find" style="margin:0">
+    <div class="row">
+      <input id="q" type="search" placeholder="Item, model or store" aria-label="Search or paste a supported Canadian item link" maxlength="160" autocomplete="off">
+      <button class="small" id="save" type="button">Save search</button>
+    </div>
+    <details id="options">
+      <summary>Filters &amp; sort <span id="summary"></span></summary>
+      <div class="find" id="filterPanel">
+        <div class="row">
+          <label>Category<select id="group"><option value="">All categories</option></select></label>
+          <label>Store<select id="shop"><option value="">All stores</option></select></label>
+        </div>
+        <div class="row" role="group" aria-label="Smallest discount"><button data-d="0">Any</button><button data-d="20">20%+</button><button data-d="30">30%+</button><button data-d="50">50%+</button></div>
+        <div class="row">
+          <label id="priceFilter">Maximum<select id="top"><option value="">Any price</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
+          <label>Sort by<select id="sort"><option value="best">Best deals</option><option value="at">Newest</option><option value="d">% off</option><option value="saving">Dollars off</option><option value="p">Lowest price</option><option value="group">Category A–Z</option></select></label>
+        </div>
+        <button id="reset" type="button">Clear search and filters</button>
+        <p class="hint">Try “pet supplies”, “headphones under 150”, a model or a Canadian item link. Search includes prices without a discount unless you pick a minimum. Categories are estimated.</p>
+      </div>
+    </details>
+  </div>
+  <form id="add" hidden>
+    <div class="row"><input id="line" placeholder="air purifier under 150" aria-label="What to look for" maxlength="120" autocomplete="off"><button class="main small">Add</button></div>
+    <ul id="lines"></ul>
+    <p class="hint" style="margin-top:8px">Try “lego 40%” or “cat litter -scoop”. Searches stay encrypted on this device.</p>
+    <details id="alerts">
+      <summary>Phone alerts <span id="sync"></span></summary>
+      <p class="hint">Update the scanner’s encrypted copy (DEAL_WATCH) after each edit. Link status reflects the last saved page. Removing a search here won’t stop an earlier copy. Canada Computers links can trigger direct checks. Other links match collected listings. Shoppers page checks are paused. Phone delivery needs Pushover setup.</p>
+      <button type="button" id="copy">Copy encrypted list</button>
+    </details>
+  </form>
+</div>
+<p id="notice" role="status"></p>
+<p id="feedStatus" role="alert"></p>
+<p id="count" role="status"></p>
+<ul id="list"></ul>
+<button id="more" hidden>Show more</button>
+<footer><div id="foot"></div><button id="lock">Sign out on this device</button></footer>
+</div>
+</main>
+<script src="match.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

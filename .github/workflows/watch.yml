@@ -1,0 +1,48 @@
+# Looks every 10 minutes by day whether the home machine has missed a round, and wakes the backup if so.
+# Free, because this repository is public. Does nothing until the secret DEAL_START is there.
+name: Watch the home machine
+
+on:
+  schedule:
+    - cron: '8,18,28,38,48,58 10-23 * * *'   # UTC. watch.py keeps to 6 am to 10:59 pm Toronto
+    - cron: '8,18,28,38,48,58 0-3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # only for the last step
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Has the home machine missed a round
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/status.json?ref=deals" > status.json || rm -f status.json
+          said=$(python3 watch.py status.json); echo "$said"; echo "said=$said" >> "$GITHUB_OUTPUT"
+      - name: Wake the backup
+        if: steps.look.outputs.said == 'go'
+        env:
+          GH_TOKEN: ${{ secrets.DEAL_START }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::notice::The backup is not set up: the secret DEAL_START is missing."; exit 0; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY_OWNER/general-tools/actions/workflows/deal-scanner-backup.yml/dispatches" -f ref=main
+          echo "Backup woken."
+      # GitHub switches off schedules in a public repository after 60 days without activity. This keeps the watch awake.
+      - name: Stay switched on
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/watch.yml/enable"
