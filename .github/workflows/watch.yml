@@ -4,8 +4,8 @@ name: Watch the home machine
 
 on:
   schedule:
-    - cron: '8,18,28,38,48,58 10-23 * * *'   # UTC. watch.py keeps to 6 am to 10:59 pm Toronto
-    - cron: '8,18,28,38,48,58 0-3 * * *'
+    - cron: '9,19,29,39,49,59 10-23 * * *'   # UTC. watch.py keeps to 6 am to 10:59 pm Toronto
+    - cron: '9,19,29,39,49,59 0-3 * * *'
   workflow_dispatch:
 
 permissions:
