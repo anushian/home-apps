@@ -7,17 +7,33 @@ globalThis.DealSearch = (() => {
     if (/ies$/.test(w)) return w.slice(0, -3) + "y";
     return w.length > 3 && /[^s]s$/.test(w) && !/\d/.test(w) ? w.slice(0, -1) : w;
   };
+  // What is not factory new, whatever the store calls it. The same text as in words.py (a test compares them).
+  const NOT_NEW = /\b(?:open[ -]?(?:box(?:ed)?|package)|opened box|(?:factory |manufacturer |seller |certified )?refurb\w*|re-?certified|re-?conditioned|remanufactured|renewed|certified pre|pre-?(?:owned|loved|used)|previously (?:owned|used|enjoyed)|second[ -]?hand|gently used|like[ -]new|used|ex[ -](?:display|demo|rental)|(?:display|floor|demo|demonstrator|showroom|store) (?:models?|units?|samples?)|customer returns?|returned items?|(?:b|c)[ -](?:stock|grade)|grade [bc]|blemished|factory seconds?|scratch (?:and|n|&|'n'?) dent|scratched|dented|(?:box|packaging|package) damaged?|damaged (?:box|packaging|package)|crushed box|warehouse deals?|resale|for parts|remis a neuf|reconditionn\w*|usage|boite ouverte)\b/;
+  const STILL_NEW = /\b(?:(?:can|to|may|must|not|be|is|are|when|often|also|widely|commonly) (?:be )?used|used (?:for|with|by|in|as|to|on)|(?:looks?|feels?|stays?|keeps?|good|clean)(?: \w+){0,3} like new|brand new|never used|unused)\b/g;
+  const notNew = s => NOT_NEW.test(plain(s).replace(/’/g, "'").replace(STILL_NEW, " "));
+  // One thing with two or more names. Whoever writes one of them finds the others.
+  const SAME = [["sofa", "couch", "loveseat", "chesterfield"], ["fridge", "refrigerator"], ["tv", "television"], ["earbud", "earphone"], ["bike", "bicycle"], ["garbage", "trash"], ["comforter", "duvet"], ["tissue", "kleenex"],
+    ["pacifier", "soother"], ["toque", "tuque", "beanie"], ["sneaker", "trainer", "runner"], ["hoodie", "sweatshirt"], ["tee", "tshirt"], ["pants", "trouser"], ["jean", "denim"], ["pajama", "pyjama", "pj"], ["soda", "pop"],
+    ["flashlight", "torch"], ["cellphone", "smartphone"], ["barbecue", "bbq"], ["grill", "bbq"], ["ereader", "kindle", "kobo"], ["doorbell", "chime"], ["nappy", "diaper"], ["yogurt", "yoghurt"], ["hoover", "vacuum"], ["cooktop", "hob"],
+    ["mattress", "matress"], ["lotion", "moisturizer"], ["parka", "anorak"], ["gas", "petrol"], ["popsicle", "freezie"], ["stroller", "pram"], ["faucet", "tap"], ["rug", "carpet"], ["lamp", "light"], ["cologne", "fragrance", "perfume"], ["ssd", "nvme"]].map(g => g.map(stem));
   const topics = {
-    "Electronics": "tv television monitor projector laptop computer tablet phone smartphone iphone android ipad galaxy speaker soundbar headphone headset earbud airpod camera charger usb ssd gaming gpu rtx wifi router playstation xbox nintendo smartwatch bluetooth",
-    "Tools & auto": "tool drill saw wrench driver socket ratchet hammer sander dewalt milwaukee ryobi compressor inflator tire truck automotive oil toolbox snowblower screwdriver grinder impact car mechanic",
-    "Home & kitchen": "home kitchen kettle mixer blender coffee fridge oven appliance pan pot vacuum purifier filter fan pillow sheet mattress bed lamp rug chair table desk furniture cookware towel laundry humidifier airfryer refrigerator",
-    "Outdoors & sports": "sport outdoor camping tent kayak hockey golf ski snowboard bike bicycle treadmill running fitness garden patio bbq grill mower hiking exercise",
-    "Clothing & shoes": "clothing apparel shirt jacket pant jean sweater hoodie coat dress shoe sneaker boot sock glove sandal parka",
-    "Toys & games": "toy lego doll puzzle plush playset rc hovercraft helicopter boardgame",
+    "Electronics": "lens mirrorless sandisk memory intel amd ryzen geforce oled qled ssd hdd motherboard processor webcam microphone usb hdmi printer keyboard mouse nas dac amplifier kindle ereader drone dashcam tv television monitor projector laptop computer tablet phone smartphone iphone android ipad galaxy speaker soundbar headphone headset earbud airpod camera charger usb ssd gaming gpu rtx wifi router playstation xbox nintendo smartwatch bluetooth",
+    "Tools & auto": "tool drill saw wrench driver socket ratchet hammer sander dewalt milwaukee ryobi compressor inflator tire tires winch jack generator ladder flashlight plier clamp drywall paint shovel truck automotive oil toolbox snowblower screwdriver grinder impact car mechanic",
+    "Home & kitchen": "bedspread comforter decor btu conditioner knife cutlery cocotte wok skillet espresso toaster blanket duvet curtain candle mug heater thermostat shelf shelves sofa dehumidifier home kitchen kettle mixer blender coffee fridge oven appliance pan pot vacuum purifier filter fan pillow sheet mattress bed lamp rug chair table desk furniture cookware towel laundry humidifier airfryer refrigerator",
+    "Outdoors & sports": "sled kettlebell dumbbell yoga pickleball basketball soccer baseball cooler snowshoe skate helmet sport outdoor camping tent kayak hockey golf ski snowboard bike bicycle treadmill running fitness garden patio bbq grill mower hiking exercise",
+    "Clothing & shoes": "cardigan legging short polo tee tuque toque mitten bra underwear pajama slipper belt wallet clothing apparel shirt jacket pant jean sweater hoodie coat dress shoe sneaker boot sock glove sandal parka",
+    "Toys & games": "figurine dinosaur barbie playmobil hotwheel nerf costume pokemon toy lego doll puzzle plush playset rc hovercraft helicopter boardgame",
     "Pets": "pet dog cat kitten puppy litter kibble feline canine",
-    "Food & household": "grocery cereal food snack chocolate milk butter cheese soda detergent tissue diaper paper cleaner soap",
-    "Health & beauty": "health beauty skincare shampoo cream serum makeup vitamin toothbrush sunscreen hair fragrance razor"
+    "Food & household": "grocery cereal food snack chocolate milk butter cheese soda detergent tissue diaper cleaner soap granola pasta noodle rice sauce soup juice cracker cookie candy popcorn yogurt bacon honey syrup flour sugar spice ketchup wipe",
+    "Health & beauty": "health beauty skincare shampoo cream serum makeup toothpaste deodorant mascara lipstick perfume moisturizer shaver trimmer vitamin toothbrush sunscreen hair fragrance razor"
   };
+  topics["Books & stationery"] = "book novel paperback hardcover vinyl bluray journal notebook planner diary notepad stationery pen pencil calendar sticker";
+  // Stores that sell one sort of thing. `only`: whatever the name says. Otherwise when the name says nothing.
+  const SELLS = { only: { "Mastermind Toys": "Toys & games", "Game Deals Canada": "Toys & games", "GamerPower": "Toys & games", "Frank And Oak": "Clothing & shoes", "Canada Computers": "Electronics", "Indigo": "Books & stationery", "Zwilling": "Home & kitchen", "Knifewear": "Home & kitchen", "Paderno": "Home & kitchen" },
+    most: { "Visions Electronics": "Electronics", "Best Buy Canada": "Electronics", "Newegg Canada": "Electronics", "Sport Chek": "Outdoors & sports", "Princess Auto": "Tools & auto", "RONA": "Tools & auto", "Home Depot Canada": "Tools & auto", "Shoppers Drug Mart": "Health & beauty", "Staples Canada": "Books & stationery" } };
+  // What belongs on a grocery list: food, paper, cleaning, diapers. Not what one cooks, grinds, serves or stores it with.
+  const PANTRY = /\b(?:toilet paper|paper towels?|facial tissues?|bath(?:room)? tissues?|napkins|diapers?|training pants|baby wipes|detergent|fabric softener|dryer sheets|dish ?soap|dishwasher (?:pods?|tabs?|tablets?|pacs)|garbage bags|freezer bags|parchment paper|cereal|granola|oatmeal|pasta|spaghetti|noodles?|rice|olive oil|canola oil|vegetable oil|peanut butter|chocolates?|cand(?:y|ies)|potato chips|tortilla chips|crackers|cookies|popcorn|snacks?|soda|soft drinks?|sparkling water|spring water|juice|tea bags|ground coffee|coffee beans|instant coffee|whole bean|k-?cups?|coffee pods|chicken (?:breasts?|thighs?|wings?|legs?|drumsticks?)|ground beef|steaks?|pork|salmon|tuna|shrimp|bacon|sausages?|butter|cheese|yogurt|milk|eggs|bread|bagels|frozen (?:food|pizza|fruit|vegetables|meals?|fries)|ice cream|sauce|soup|ketchup|mayonnaise|mustard|spices?|honey|maple syrup|flour|sugar|grocer(?:y|ies)|gourmet food|apples|bananas|oranges|grapes|strawberries|potatoes|onions|tomatoes|lettuce|carrots|(?:alumini?um|tin|heavy[- ]duty) foil|foil wrap|reynolds wrap|(?:plastic|cling|saran|press.?n.?seal) wrap|wax paper|(?:sandwich|storage|trash|kitchen|compost|leaf|ziploc|zipper|recycling) bags|sponges|magic erasers?|bleach|disinfect\w*|lysol|windex|swiffer|(?:all[- ]purpose|multi[- ]?surface|glass|floor|bathroom|kitchen|toilet bowl|oven|drain|carpet) cleaners?|stain remover|laundry (?:pods|sheets|soap|booster)|scent boosters?|rinse aid|dishwashing liquid|air fresheners?|paper (?:plates|cups|bowls)|plastic cutlery|coffee filters|baby (?:formula|food|cereal)|infant formula|wet wipes|flushable wipes|pull-ups|ground (?:turkey|chicken|pork|lamb)|turkey (?:breasts?|bacon)|(?:black forest|smoked|sliced|spiral|deli) ham|roast beef|prime rib|ribs|meatballs|hot dogs|beef burgers|pepperoni|salami|deli meat|lobster|scallops|cod fillets?|haddock|tilapia|sardines|margarine|sour cream|cream cheese|cottage cheese|cheddar|mozzarella|parmesan|whipping cream|coffee creamer|(?:oat|almond|soy|coconut) (?:milk|beverage)|tofu|hummus|salsa|guacamole|pickles|olives|canned (?:beans|tomatoes|corn|soup|vegetables|fruit|fish)|(?:black|kidney|baked|green|refried) beans|chickpeas|lentils|quinoa|couscous|oats|ramen|mac(?:aroni)? (?:and|&|n) cheese|kraft dinner|perogies|pierogies|dumplings|samosas?|spring rolls|tortillas|hamburger buns|hot dog buns|croissants|english muffins|muffins|donuts|waffles|pancake mix|cake mix|baking (?:powder|soda|chips)|chocolate chips|yeast|vanilla extract|cinnamon|black pepper|sea salt|table salt|broth|(?:chicken|beef|vegetable) stock|curry paste|soy sauce|hot sauce|salad dressing|vinegar|jam|nutella|hazelnut spread|protein (?:bars?|powder)|granola bars|cashews|almonds|peanuts|pistachios|walnuts|pecans|mixed nuts|trail mix|dried fruit|raisins|beef jerky|pretzels|rice cakes|pudding|gummies|licorice|chewing gum|energy drinks?|sports drinks?|gatorade|kombucha|lemonade|iced tea|hot chocolate|matcha|green tea|black tea|herbal tea|coconut water|bottled water|coca-?cola|pepsi|sweet potatoes|(?:bell|red|green|sweet) peppers|cucumbers|broccoli|cauliflower|celery|avocados?|lemons|limes|mango(?:e)?s|pineapples?|watermelons?|cantaloupe|blueberries|raspberries|blackberries|cherries|pears|peaches|plums|kiwis|clementines|mandarins|grapefruit|garlic|mushrooms|spinach|kale|cabbage|zucchini|salad kit|corn on the cob)\b/;
+  const NOT_PANTRY = /\b(?:makers?|machines?|grinders?|cookers?|steamers?|pans?|pots?|mugs?|cups? set|storage|containers?|holders?|dispensers?|racks?|toys?|plush|costumes?|games?|lego|cases?|covers?|air ?fryers?|blenders?|frothers?|dish(?:es)?|kni(?:fe|ves)|boards?|slicers?|graters?|spreaders?|bowls?|spoons?|scoops?|molds?|baskets?|warmers?|kettles?|ovens?|sets?|trays?|book|vinyl|candles?|pillows?|shirts?|sheets? set|color|colour|brown|scented|garlic press|peelers?|spiralizers?|planters?|costume|earrings?|necklace|hoodies?|t-?shirts?|socks|poster|puzzles?|stickers?|radio|lamps?|sprayers?|mops?|vacuums?|fryers?|nintendo|switch|ps[45]|xbox|blu-?ray)\b/;
   const aliases = [
     ["tv", "television"], ["headphone", "headset", "earbud", "airpod"],
     ["laptop", "notebook"], ["fridge", "refrigerator"], ["bike", "bicycle"],
@@ -26,28 +42,37 @@ globalThis.DealSearch = (() => {
   ];
   const sets = Object.entries(topics).map(([name, terms]) => [name, new Set(terms.split(" "))]);
   const categories = [...Object.keys(topics), "Other"];
-  const clean = s => plain(s).replace(/\bair ?fry(?:ing)?\b/g, "air fryer").replace(/\b(?:wi-fi|air fryer|board game|best buy|sport chek|home depot|canada computers)\b/g, x => x.replace(/[- ]/g, ""));
-  const category = title => {
+  const clean = s => plain(s).replace(/\bair ?fry(?:ing)?\b/g, "air fryer").replace(/\b(?:blow|hair) ?dr[iy]ers?\b/g, "hair dryer").replace(/\bt-shirts?\b/g, "tshirt").replace(/\bwashing machines?\b/g, "washer").replace(/\b(?:a\/c|air con)\b/g, "air conditioner").replace(/\be-?(?:reader|book reader)s?\b/g, "ereader").replace(/\b(?:wi-fi|air fryer|board game|best buy|sport chek|home depot|canada computers)\b/g, x => x.replace(/[- ]/g, ""));
+  const category = (title, store = "") => {
+    if (Object.hasOwn(SELLS.only, store)) return SELLS.only[store];
     const t = tokens(clean(title.replace(/([a-z])([A-Z][a-z]{2,})/g, "$1 $2"))).map(stem);
     if (/\b(cat litter|dog food|cat food|pet supplies|litter box)\b/.test(clean(title))) return "Pets";
+    if (PANTRY.test(clean(title)) && !NOT_PANTRY.test(clean(title)) && !/\b(?:dog|cat|puppy|kitten|pet|shampoo|lotion|body wash)s?\b/.test(clean(title))) return "Food & household";
+    if (/\[(?:ps ?[345]|xbox[^\]]*|(?:nintendo )?switch[^\]]*|nsw?\d?|pc)\]|\((?:ps ?[45]|xsx|xbox[^)]*|switch[^)]*|nsw?\d?)\)/i.test(title)) return "Toys & games";
+    if (/\b(?:blu-?ray|steelbook|vinyl|hardcover|paperback)\b/i.test(title)) return "Books & stationery";
     if (/\b(rc |radio controlled |lego |toy )/.test(clean(title))) return "Toys & games";
     let best = "Other", score = 0;
+    const beside = NOT_PANTRY.test(clean(title));  // a butter dish is no food
     for (const [name, group] of sets) {
+      if (beside && name === "Food & household") continue;
       const points = t.filter(x => group.has(x)).length;
       if (points > score) { best = name; score = points; }
     }
+    if (best === "Other" && SELLS.most[store]) return SELLS.most[store];
     return best;
   };
   const modelWords = s => (plain(s).match(/[a-z0-9]+(?:[-.][a-z0-9]+)+/g) || [])
     .filter(x => /\d/.test(x)).map(x => x.replace(/[-.]/g, ""));
-  const index = d => {
+  const index = given => {
+    const d = given.k === "drop" && !given.used && notNew(given.t) ? { ...given, used: 1 } : given;
     const text = [d.t, d.t.replace(/([a-z])([A-Z][a-z]{2,})/g, "$1 $2"), d.s, d.sku || "", d.c || ""].join(" ");
-    const group = category(d.t);
+    const group = category(d.t, d.s);
     const terms = new Set([...tokens(text), ...tokens(clean(text)), ...modelWords(text), ...tokens(group)].map(stem));
     for (const [general, ...related] of aliases) {
       if (related.some(x => terms.has(x))) terms.add(general);
       if (related.length === 1 && terms.has(general)) terms.add(related[0]);
     }
+    for (const same of SAME) if (same.some(x => terms.has(x))) for (const x of same) terms.add(x);
     if (group === "Pets") terms.add("supply");
     if (d.used) terms.add("used");  // some stores say it only in the address
     // Camel cuts the middle out of a long Amazon name ("Mome...fe"): keep the two broken ends.
@@ -106,6 +131,7 @@ globalThis.DealSearch = (() => {
   // Read from the item's name. Nothing is guessed: no size in the name, no unit price. Only for what is used up: a 5.7 L air fryer is not bought by the litre.
   const LASTS = /\b(?:air ?fryer|fryer|kettle|cooker|pressure|blender|mixer|bottle set|water bottle|tumbler|thermos|cooler|bin|bins|container|containers|vacuum|purifier|humidifier|dehumidifier|diffuser|pots?|pans?|cookware|tank|backpack|luggage|dumbbells?|kettlebells?|weights?|scale|freezer|fridge|refrigerator|washer|heater|dispenser|jug|pitcher|canister|mugs?|cups? set|pump|compressor|generator|mower|tv|monitor|laptop|tent|bag chair|mattress|topper|rack|shelf|shelves|cart|oven|microwave|toaster|maker|machine|jacket|boots?|shoes?|socks?|shirts?|toy|lego|puzzle|cards?|screws?|drill|bits?|cable|charger|blanket)\b/;
   const SHEETS = /\b(?:toilet (?:paper|tissue)|bathroom tissue|bath tissue|paper towels?|facial tissues?|tissues?|napkins?|paper hankies)\b/;
+  const ROLLED = /\b(?:foil|(?:plastic|cling|saran) wrap|parchment|wax paper|wrapping paper|butcher paper|freezer paper)\b/;
   const EACH = "(?:pods?|pacs|tabs|tablets?|caplets?|capsules?|softgels?|gummies|diapers?|training pants|pull-ups|pads|liners|tampons|wipes|tea ?bags|k-?cups?|bags|batter(?:y|ies)|blades|cartridges|eggs|bars|sachets|packets|strips|cans|bottles|pouches|sheets|loads|washes)";
   const WEIGHT = { kg: 1000, kilo: 1000, g: 1, gram: 1, lb: 453.592, pound: 453.592, oz: 28.3495, ounce: 28.3495 }, VOLUME = { ml: 1, millilitre: 1, milliliter: 1, l: 1000, litre: 1000, liter: 1000, "fl oz": 29.5735, gal: 3785.41, gallon: 3785.41 };
   const MEASURE = "(\\d+(?:\\.\\d+)?)[ -]?(kg|kilo|g|gram|lb|pound|fl\\.? ?oz|oz|ounce|ml|millilitre|milliliter|l|litre|liter|gal|gallon)s?\\b";
@@ -121,6 +147,16 @@ globalThis.DealSearch = (() => {
       const total = /\b(?:total|in all)\b/.test(real) || (/napkin/.test(t) && rolls === 1) || sheets > 1500 ? sheets : rolls * sheets;
       return { kind: "sheet", n: total, ply };
     }
+    // Detergent by the load: concentrated ones have fewer litres for the same washing.
+    const loads = num(/\b(\d+) ?(?:wash ?|he )?(?:loads?|washes|brass[eé]es)\b/);
+    if (loads > 1 && /\b(?:detergent|laundry|softener|scent|pods?|pacs|tide|gain|persil|dishwasher)\b/.test(t)) return { kind: "load", n: loads };
+    // Foil and wrap: how long it is, or the area if only that is said. Two rolls count twice.
+    if (ROLLED.test(t)) {
+      const rolls = num(/\bpack of (\d+)\b/) || num(/\b(\d+)[ -]?(?:pack|pk|count|ct|rolls)\b/) || 1;
+      const area = /\b(\d+(?:\.\d+)?) ?(?:(sq\.? ?(?:ft|feet)|square (?:foot|feet)|ft2|ft²)|(?:sq\.? ?m|square met(?:er|re)s?|m2|m²))(?![a-z])/.exec(t), long = [...t.matchAll(/\b(\d+(?:\.\d+)?)[ -]?(ft|feet|foot|m|met(?:er|re)s?|yd|yards?)\b/g)].map(m => m[1] * (/^(?:ft|f)/.test(m[2]) ? 0.3048 : /^y/.test(m[2]) ? 0.9144 : 1));
+      if (area) return { kind: "area", n: rolls * area[1] * (area[2] ? 0.092903 : 1) };
+      return long.length ? { kind: "long", n: rolls * Math.max(...long) } : null;
+    }
     if (LASTS.test(t)) return null;
     const unit = u => u.replace(/s$/, ""), many = new RegExp("\\b(\\d+) ?x ?" + MEASURE).exec(t), one = new RegExp("\\b" + MEASURE).exec(t);
     const found = many ? [+many[1], +many[2], unit(many[3])] : one ? [num(/\bpack of (\d+)\b/) || num(/\b(\d+)[ -]?(?:pack|pk|count|ct|cans|bottles|pouches|boxes|bags)\b/) || 1, +one[1], unit(one[2])] : null;
@@ -133,13 +169,13 @@ globalThis.DealSearch = (() => {
   }
   // { kind, value, text }: `value` compares within one kind. `missing`: paper whose name does not say how many sheets.
   function unit(d) {
-    if (d.k !== "drop" || !(d.p > 0)) return null;
+    if (!["drop", "sale"].includes(d.k) || !(d.p > 0)) return null;
     const s = size(d.t);
     if (!s) return null;
     if (!s.n) return { kind: s.kind, missing: true, text: "The name doesn’t say how many sheets, so it can’t be compared" };
     const per = n => d.p / s.n * n, say = x => x < 0.995 ? (100 * x).toFixed(x < 0.1 ? 1 : 0) + "¢" : dollars(x);
     const text = { g: () => (per(100) < 0.5 ? dollars(per(1000)) + "/kg" : dollars(per(100)) + "/100 g") + " (" + dollars(per(453.592)) + "/lb)", ml: () => per(100) < 0.5 ? dollars(per(1000)) + "/L" : dollars(per(100)) + "/100 mL",
-      sheet: () => say(per(100)) + "/100 sheets" + (s.ply ? ", " + s.ply + "-ply" : ""), each: () => say(per(1)) + " each" }[s.kind]();
+      sheet: () => say(per(100)) + "/100 sheets" + (s.ply ? ", " + s.ply + "-ply" : ""), each: () => say(per(1)) + " each", load: () => say(per(1)) + " a load", long: () => say(per(10)) + "/10 m (" + say(per(3.048)) + "/10 ft)", area: () => say(per(1)) + "/m² (" + say(per(0.92903)) + "/10 sq ft)" }[s.kind]();
     return { kind: s.kind, value: per(1), text };
   }
 
@@ -163,6 +199,8 @@ globalThis.DealSearch = (() => {
     const exact = product(q);
     let s = clean(q).replace(/(\d),(\d{3})\b/g, "$1$2");
     let cap = top ? +top : Infinity, min = +off;
+    // "refurbished laptop", "open box tv": anything that is not new, however its store writes that.
+    if (!exact && notNew(s)) s = s.replace(new RegExp(NOT_NEW.source, "g"), " used ");
     s = s.replace(/(?:\b(?:under|below|less than|at most|max|up to)|<=?)\s*\$?\s*(\d+(?:\.\d{1,2})?)(?!\s*%|\d)\s*(?:\$|dollars?\b|cad\b)?/,
       (_, p) => { cap = Math.min(cap, +p); return " "; });
     s = s.replace(/(?:\b(?:at least|over|min)\s*)?\b(\d{1,2})\s*(?:%|percent\b)(?:\s*(?:off|or more)\b)?|\bhalf price\b/,
@@ -231,5 +269,5 @@ globalThis.DealSearch = (() => {
   // What a saved search asks a store for: its words without the price, the percentage and what it leaves out.
   const words = q => q.replace(/(?:\b(?:under|below|less than|at most|max|up to)|<=?)\s*\$?\s*\d+(?:[.,]\d+)*\s*(?:\$|dollars?\b|cad\b)?/gi, " ")
     .replace(/(?:\b(?:at least|over|min)\s*)?\b\d{1,2}\s*(?:%|percent\b)(?:\s*(?:off|or more)\b)?|\bhalf price\b/gi, " ").replace(/(^|\s)-[\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
-  return { categories, index, rule, useful, fits, product, score, terms, place, title, core, words, whole, loose, offered, unit };
+  return { categories, index, rule, useful, fits, product, score, terms, place, title, core, words, whole, loose, offered, unit, notNew };
 })();

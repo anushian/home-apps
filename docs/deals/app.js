@@ -1,6 +1,6 @@
 "use strict";
 // Shared matcher, text-only rendering. Passwords are used only by Web Crypto on this device.
-const $ = id => document.getElementById(id), STEP = 40, all = s => document.querySelectorAll(s);
+const $ = id => document.getElementById(id), all = s => document.querySelectorAll(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) ?? or; } catch { return or; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -16,7 +16,7 @@ const FROM = document.querySelector('meta[name="deals-from"]')?.content || "";
 let keys = null, revision = 0, reading = false, saving = Promise.resolve(), watchLocked = false;
 // The saved list with its times, what the admin has asked for and not seen done yet, and what the home machine last said.
 // Home is null while the scanner at home is an older version: then the list stays on this device, as before.
-const ELSE = ["off", "set", "push", "marks"];  // what else travels with the list: switched-off sources, alerts, browsers, thumbs
+const ELSE = ["off", "set", "push", "marks", "saved"];  // what else travels with the list: switched-off sources, alerts, browsers, thumbs
 let list = {}, more = {}, asks = {}, home = null, seenOld = "", timer = 0, sending = false, again = false;
 const me = () => keys?.id || "main";
 async function keyFrom(password, salt) {
@@ -108,8 +108,8 @@ const store = (mode, f) => new Promise((yes, no) => {
 const kept = () => store("readonly", s => s.get("key")).catch(() => null);
 const forget = () => store("readwrite", s => s.delete("key")).then(() => true, () => false);
 
-let data = { at: 0, deals: [], from: [] }, n = STEP, lines = [];
-let want = { k: "drop", d: 20, group: "", shop: "", top: "", from: "", sort: "best", ...read("deals.view", {}) };
+let data = { at: 0, deals: [], from: [] }, page = 0, lines = [];
+let want = { k: "drop", d: 20, group: "", shop: "", top: "", from: "", only: "", sort: "best", per: 20, l: "track", ...read("deals.view", {}) };
 if (location.hash === "#mine") want.k = "mine";
 // Shared from a store's app or from the browser (Android, once the page is installed): it waits in the field on My list until Track it is pressed.
 const shared = ["title", "text", "url"].map(k => new URLSearchParams(location.search).get(k) || "").filter((x, i, a) => x && !a.slice(0, i).some(y => y.includes(x))).join(" ").slice(0, 1000);
@@ -125,7 +125,7 @@ function clearSession(why) {
   for (const id of ["lines", "list", "foot", "notice", "feedStatus", "count", "when", "people", "me", "kept", "madeText", "howMany"]) $(id).replaceChildren();
   for (const id of ["line", "cap", "called", "q", "password", "personName", "personWord"]) $(id).value = "";
   $("profiles").hidden = $("made").hidden = $("tellMe").hidden = $("askGoogle").hidden = true; useKey(""); $("g-key").value = ""; if ($("google").open) $("google").close(); emptyGoogle(); $("profiles").open = false; lesson = {}; showHidden = false;
-  $("shop").replaceChildren(new Option("All stores", ""));
+  $("shop").replaceChildren(new Option("All stores", "")); picks.clear(); ended_ = null; if ($("compare").open) $("compare").close(); $("c-table").replaceChildren(); $("c-found").replaceChildren(); drawPicked();
   $("sync").textContent = ""; $("mineText").textContent = "My list"; $("keep").checked = false;
   door(why);
 }
@@ -440,12 +440,22 @@ async function pass(d, li) {
   bar.append(copy); li.append(bar);
 }
 function sharer(d, li) {
-  const b = press("", () => pass(d, li), "more share"), draw_ = (tag, attrs) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
-  const s = draw_("svg", { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
-  s.append(draw_("circle", { cx: 18, cy: 5, r: 3 }), draw_("circle", { cx: 6, cy: 12, r: 3 }), draw_("circle", { cx: 18, cy: 19, r: 3 }), draw_("path", { d: "M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" }));
-  b.setAttribute("aria-label", "Share " + (d.k === "code" ? "the code for " + d.s : d.t)); b.append(s);
+  const b = press("", () => pass(d, li), "share");
+  b.setAttribute("aria-label", "Share " + (d.k === "code" ? "the code for " + d.s : d.t)); b.append(icon("M21 5a3 3 0 1 1-6 0a3 3 0 1 1 6 0M9 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21 19a3 3 0 1 1-6 0a3 3 0 1 1 6 0M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"));
   return b;
 }
+function icon(path, cls) {
+  const at = "http://www.w3.org/2000/svg", s = document.createElementNS(at, "svg"), p = document.createElementNS(at, "path");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); if (cls) s.setAttribute("class", cls);
+  p.setAttribute("d", path); s.append(p);
+  return s;
+}
+// One small picture for each category, so that cards and buttons can be told apart without reading.
+const ICONS = { "Electronics": "M3 5h18v11H3zM9 20h6M12 16v4", "Tools & auto": "M14.5 6.5a4 4 0 0 1 5-4l-2.5 2.5 1.5 2 2.5-1a4 4 0 0 1-5.5 4.5L6 20a2 2 0 0 1-3-3l9.5-9.5",
+  "Home & kitchen": "M4 10h13v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 12h2a2 2 0 0 1 0 5h-2M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4", "Outdoors & sports": "M2 20L10 5l4 7 2-3 6 11zM10 5v0",
+  "Clothing & shoes": "M8 3L2 7l2.5 4L7 9.5V21h10V9.5l2.5 1.5L22 7l-6-4a4 4 0 0 1-8 0z", "Toys & games": "M3 9h18v11H3zM6 9V5h4v4M14 9V5h4v4", "Pets": "M12 12c-3 0-5.5 3-5.5 5.5S9 20.5 12 19.5s5.5 0 5.5-2S15 12 12 12zM6.5 11a1.5 2 0 1 1-.1 0M17.5 11a1.5 2 0 1 1 .1 0M9.5 7a1.5 2 0 1 1-.1 0M14.5 7a1.5 2 0 1 1 .1 0",
+  "Food & household": "M12 8c-5-3-9 0-8 6 1 5 4 7 8 6 4 1 7-1 8-6 1-6-3-9-8-6zM12 8c0-3 1-4 3-5", "Health & beauty": "M8 9h8v12H8zM10 9V6h4v3M10 3h4v3h-4zM8 14h8", "Books & stationery": "M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z", "Other": "M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8zM8.5 7.5a1 1 0 1 1-2 0a1 1 0 1 1 2 0" };
+const FOOD = "Food & household", SHORT = { "Food & household": "Groceries" };
 
 // ---- profiles, for the admin ----
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -495,7 +505,7 @@ $("addPerson").onsubmit = async e => {
     const door = b64(await doorBytes(word, keys.salt));
     if (rev !== revision) return;
     asks = { ...asks, [id]: { at: Math.max(now(), (all[id]?.at || 0) + 1), name, door } };
-    handed = { title: "Deal scanner", text: "Hi " + name + ", here is your own deal list. Tap the link to open it. It works in about 5 minutes and is only for you, so please don’t pass it on.", url: location.origin + location.pathname + "#in=" + encodeURIComponent(word) };
+    handed = { title: "Anu’s Hot Deals", text: "Hi " + name + ", here is your own deal list. Tap the link to open it. It works in about 5 minutes and is only for you, so please don’t pass it on.", url: location.origin + location.pathname + "#in=" + encodeURIComponent(word) };
     $("madeText").textContent = name + " can open it with the link, or with the password " + word + ". Both are shown only now, and work in about 5 minutes.";
     $("made").hidden = false; note("");
     persist(); fresh(); drawPeople(); soon(300);
@@ -561,32 +571,38 @@ function bigSale(group, now = Date.now() / 1000) {
   return [year, year + 1].flatMap(y => SALES.filter(s => !s[2] || s[2].includes(group)).map(s => [s[0], s[1](y)]))
     .filter(s => s[1] > now + 3 * 86400).sort((a, b) => a[1] - b[1])[0];
 }
+// The coloured end of a card: how much, compared with what, and a picture of the category.
+function stub(cls, over, n, under, group) {
+  const s = el("div", "stub" + (cls ? " " + cls : ""));
+  s.append(el("i")); if (over) s.append(el("span", "", over)); if (n) s.append(el("b", "", n)); if (under) s.append(el("span", "", under));
+  s.append(icon(ICONS[group] || ICONS.Other, "ico"));
+  return s;
+}
+const corner = (...x) => { const c = el("div", "corner"); c.append(...x.filter(Boolean)); return c; };
+const open_ = u => { const a = el("a", "go"); if (/^https:\/\//.test(u || "")) { a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; } return a; };
 // A promo code: tap to copy. Nothing is sent anywhere, and only the store can say whether it still works.
 function codeRow(d) {
-  const li = el("li"), a = el("a"), off = el("span", "off"), r = el("span"), copy = el("button", "copy"), word = el("span", "", "Copy");
-  a.href = /^https:\/\//.test(d.u) ? d.u : "#"; a.target = "_blank"; a.rel = "noopener noreferrer";
-  off.textContent = d.d ? d.d + "% off with a code" : "Code";
-  const about = el("div", "about");
-  if (before && d.first > before) about.append(el("b", "", "New"), " · ");
-  about.append([d.until ? "Last day " + day(d.until - 43200) : "No end date given", d.fresh ? "new customers only" : "", "posted " + ago(d.at), "via " + d.by].filter(Boolean).join(" · "));
-  r.append(el("b", "name", d.s), el("div", "", d.t), about); a.append(off, r);
+  const li = el("li"), a = open_(d.u), r = el("div", "body"), copy = el("button", "copy"), word = el("span", "", "Copy"), about = el("div", "about");
+  if (before && d.first > before) about.append(el("b", "", "New"), ". ");
+  about.append([d.until ? "Last day " + day(d.until - 43200) : "No end date given", d.fresh ? "new customers only" : "", "posted " + ago(d.at), "via " + d.by].filter(Boolean).join(", "));
+  r.append(el("span", "off", "Promo code"), el("b", "name", d.s), el("div", "", d.t), about); a.append(stub("", "", d.d ? d.d + "%" : "", d.d ? "with a code" : "Code", d.group), r);
   copy.type = "button"; copy.append(el("b", "", d.c), word); copy.setAttribute("aria-label", "Copy the code " + d.c + " for " + d.s);
   copy.onclick = async () => {
     try { await navigator.clipboard.writeText(d.c); word.textContent = "Copied"; }
     catch { getSelection().selectAllChildren(copy.firstChild); word.textContent = "Selected, now copy"; }
     setTimeout(() => { word.textContent = "Copy"; }, 2500);
   };
-  li.append(a, sharer(d, li), copy);
+  li.append(a, corner(sharer(d, li)), copy);
   return li;
 }
-// What the recorded prices say, in words anybody knows. Without them the discount is only the store's word.
+// What the recorded prices say, in words anybody knows: [look, words, the big number, what it is measured by, a word above it]. Without them the discount is only the store's word.
 function verdict(d) {
-  if (d.k === "sale") return ["", d.d ? "Up to " + d.d + "% off" : "Sale"];
-  if (d.basis === "new") return ["", d.d + "% below a new one"];
+  if (d.k === "sale") return ["", "Store sale", d.d ? d.d + "%" : "", d.d ? "off" : "Sale", d.d ? "up to" : ""];
+  if (d.basis === "new") return ["", "Used price at Amazon", d.d + "%", "below a new one"];
   const s = score(d), usual = d.regular ?? d.typical, below = usual ? Math.round(100 * (usual - d.p) / usual) : 0;
-  const how = below > 0 ? ", " + below + "% below usual" : below < 0 ? ", dearer than usual" : "";
-  if (s == null) return ["", d.d ? "Store says " + d.d + "% off, not proven" : usual ? "Usual price" : "No price history yet"];
-  return s >= 80 ? ["good big", "Great deal" + how] : s >= 65 ? ["good", "Good deal" + how] : s >= 50 ? ["", "Fair price" + how] : s >= 30 ? ["warn", "Better wait" + how] : ["warn", "Not a deal" + how];
+  const how = below > 0 ? [below + "%", "below usual"] : below < 0 ? [-below + "%", "above usual"] : ["", "usual price"];
+  if (s == null) return d.d ? ["claim", "Not proven yet", d.d + "%", "off, says the store"] : ["claim", usual ? "Usual price" : "No price history yet", "", ""];
+  return s >= 80 ? ["good big", "Great deal", ...how] : s >= 65 ? ["good", "Good deal", ...how] : s >= 50 ? ["fair", "Fair price", ...how] : s >= 30 ? ["warn", "Better wait", ...how] : ["warn", "Not a deal", ...how];
 }
 // Shipping on the card only when something is known about it. The details say the rest.
 function shipping(d) {
@@ -602,47 +618,164 @@ const savedFor = d => lines.find(x => x.item && (x.kind === "used" ? d.used : d.
 let bestUnit = null;  // the lowest price per unit of what is shown, when at least two can be compared
 function row(d) {
   if (d.k === "code") return codeRow(d);
-  const li = el("li"), a = el("a"), says = verdict(d), name = d.alias || d.u, per = unit(d);
-  a.href = /^https:\/\//.test(d.u) ? d.u : "#"; a.target = "_blank"; a.rel = "noopener noreferrer";
-  const tag = el("span", "off" + (says[0] ? " " + says[0] : ""), says[1]), line = (text, cls) => a.append(el("span", "note" + (cls ? " " + cls : ""), text));
-  a.append(tag, el("span", "name", d.t));
+  const li = el("li"), a = open_(d.u), body = el("div", "body"), [look, says, n, under, over] = verdict(d), name = d.alias || d.u, per = unit(d);
+  const line = (text, cls) => body.append(el("span", "note" + (cls ? " " + cls : ""), text));
+  a.append(stub(/big/.test(look) ? "great" : look, over, n, under, d.group), body);
+  body.append(el("span", "off" + (look && look !== "claim" ? " " + look : ""), says), el("span", "name", d.t));
   if (d.p) {
     const p = el("div", "price", money(d.p));
     if (d.regular > d.p) p.append(el("span", "", "usually " + money(d.regular))); else if (d.w > d.p) p.append(el("s", "", money(d.w)));
-    a.append(p);
+    body.append(p);
     if (per && !per.missing) line(per.text + (bestUnit && bestUnit.kind === per.kind && per.value <= bestUnit.value ? ", best value here" : ""), bestUnit && bestUnit.kind === per.kind && per.value <= bestUnit.value ? "best" : "");
   }
   const ship = d.k === "drop" ? shipping(d) : null, seen = d.checked || d.at;
-  line(d.s + (d.seller === 1 ? ", sold by the store itself" : "") + (ship && !ship[1] ? ". " + ship[0] : ""));
+  line(d.s + (d.seller === 1 ? ", sold by the store itself" : "") + (ship && !ship[1] ? ". " + ship[0] : ""), "shop");
   if (ship?.[1]) line(ship[0], "was");
   if (d.seller && d.seller !== 1) line(terms(d).seller, "was");
-  if (d.used) line("Not new: open box, display or used", "was");
+  if (d.used) line("Not new: open box, refurbished or used", "was");
+  if (d.need) line(d.need, "was");
   if (d.flag) line(FLAGS[d.flag], "was");
   if (d.least < d.p) line("Was cheaper: " + money(d.least) + (d.leastAt ? " on " + day(d.leastAt) : ""), "was");
   if (d.k === "drop" && Date.now() / 1000 - seen > 43200) line("Price seen " + ago(seen) + ", check it first", "was");
   const slant = want.sort === "best" && d.k === "drop" ? taste(d) : 1;
   if (slant <= 0.8) line("Lower because of your thumbs"); else if (slant >= 1.2) line("Higher because of your thumbs");
-  if (want.sort === "group") line(d.group);
   if (d.k === "sale") line(ago(d.at) + (d.via ? ", from " + d.via : "") + (d.ad ? ", sponsored post" : ""));
-  li.append(a, sharer(d, li));
+  let dots = null;
+  if (!watchLocked) { dots = press("⋯", () => judge(d, li), "more"); dots.setAttribute("aria-label", "Hide or rate " + d.t); }
+  li.append(a, corner(dots, watchLocked ? null : keeper(d), sharer(d, li)));
   if (markOf(d) && markOf(d).v !== "up") li.classList.add("hid");
+  if (d.k !== "drop") return li;
 
-  const acts = el("div", "do"), details = d.k === "drop" ? more_(d, name, per) : null;
-  if (d.k === "drop" && (d.direct || d.tracked || product(name) === name) && !watchLocked) {
+  const acts = el("div", "do"), details = more_(d, name, per);
+  if ((d.direct || d.tracked || product(name) === name) && !watchLocked) {
     const saved = savedFor(d), b = press(saved ? "✓ Tracking" + (saved.top ? " to " + money(+saved.top) : "") : "Track price", () => saved ? swap(saved, null, "No longer tracked.") : track(d, name), "track");
     b.setAttribute("aria-pressed", !!saved); b.setAttribute("aria-label", (saved ? "Stop tracking " : "Track the price of ") + d.t); acts.append(b);
   }
-  if (details) {
-    const b = press("Details", () => { details.open = !details.open; }, "see");
-    b.setAttribute("aria-expanded", "false"); details.ontoggle = () => b.setAttribute("aria-expanded", details.open);
-    acts.append(b);
-  }
-  if (!watchLocked) { const b = press("⋯", () => judge(d, li), "more"); b.setAttribute("aria-label", "Hide or rate " + d.t); acts.append(b); }
-  if (acts.childElementCount === 1 && !details) acts.classList.add("alone");  // the three dots need no row of their own
-  li.append(acts);
-  if (details) li.append(details);
+  acts.append(versus("now:" + nameOf(d), d));
+  const b = press("Details", () => { details.open = !details.open; }, "see");
+  b.setAttribute("aria-expanded", "false"); details.ontoggle = () => b.setAttribute("aria-expanded", details.open);
+  acts.append(b);
+  li.append(acts, details);
   return li;
 }
+
+// ---- keeping a deal: a copy of it on that day, in this profile. Prices seen in a shop or a flyer can be typed in and stand beside them. ----
+const keyOf = d => nameOf(d).slice(0, 400);
+const stored = () => Object.entries(more.saved || {}).filter(([, [, v]]) => v).sort((a, b) => b[1][0] - a[1][0]);
+const snap = d => ({ t: d.t.slice(0, 200), p: d.p || 0, s: d.s.slice(0, 60), ...(/^https:\/\//.test(d.u) && d.u.length <= 600 ? { u: d.u } : {}), ...(d.regular > d.p ? { r: d.regular } : {}), ...(d.ship > 0 ? { h: d.ship } : {}), n: now() });
+function keeper(d) {
+  const key = keyOf(d), on = !!more.saved?.[key]?.[1], b = press("", () => {
+    if (!on && stored().length >= 100) return note("That is 100 saved deals. Remove one first.");
+    const was = more.saved?.[key]?.[1]; keep("saved", key, on ? 0 : snap(d)); draw();
+    $("notice").replaceChildren((on ? "No longer saved." : "Saved. It stands on My list, Saved.") + " ", press("Undo", () => { keep("saved", key, on ? was : 0); note(""); draw(); }));
+  }, "keep");
+  b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", (on ? "Saved: " : "Save ") + d.t); b.append(icon("M6 3h12v18l-6-4.5L6 21z"));
+  return b;
+}
+const asDeal = (v, extra) => index({ k: "drop", t: v.t, p: v.p, s: v.s || "", u: v.u || "", at: v.n || 0, checked: v.n || 0, ...(v.r ? { regular: v.r } : {}), ...(v.h ? { ship: v.h } : {}), ...extra });
+function savedRow([key, [, v]]) {
+  const li = el("li"), a = open_(v.u), body = el("div", "body"), today = v.x ? null : data.deals.find(d => keyOf(d) === key), d = asDeal(v), per = unit(d);
+  const fell = today?.p ? Math.round(100 * (v.p - today.p)) / 100 : 0, now_ = today?.p;
+  const [look, n, under] = v.x ? ["claim", "", "Typed in"] : !today ? ["claim", "", "No longer listed"] : !now_ ? ["claim", "", "Still on"] : fell > 0 ? ["good", "−" + money(fell).replace(/\.00$/, ""), "since then"] : fell < 0 ? ["warn", "+" + money(-fell).replace(/\.00$/, ""), "since then"] : ["fair", "", "Same price"];
+  const s = stub(look, "", n, under, d.group), b = s.querySelector("b"); if (b && n.length > 5) b.style.fontSize = "16px";
+  a.append(s, body);
+  const line = (text, cls) => body.append(el("span", "note" + (cls ? " " + cls : ""), text));
+  body.append(el("span", "off", (v.x ? "Seen " : "Saved ") + day(v.n)), el("span", "name", v.t));
+  if (v.p) { const p = el("div", "price", money(now_ || v.p)); if (now_ && fell) p.append(el("span", "", "was " + money(v.p))); body.append(p); }
+  if (per && !per.missing) line(per.text);
+  line(v.s + (v.r ? ". Usually " + money(v.r) : ""), "shop");
+  const gone = press("Remove", () => { keep("saved", key, 0); draw(); $("notice").replaceChildren("Removed. ", press("Undo", () => { keep("saved", key, v); note(""); draw(); })); }, "see");
+  gone.setAttribute("aria-label", "Remove " + v.t);
+  const acts = el("div", "do"); if (v.p) acts.append(versus("saved:" + key, today?.p ? today : d)); acts.append(gone);
+  li.append(a, corner(today ? sharer(today, li) : null), acts);
+  return li;
+}
+$("book").onsubmit = e => {
+  e.preventDefault();
+  const t = $("b-what").value.trim().replace(/\s+/g, " "), p = Math.round(100 * $("b-price").valueAsNumber) / 100;
+  if (!t || !(p > 0)) return;
+  if (stored().length >= 100) return note("That is 100 saved deals. Remove one first.");
+  const at = now(); keep("saved", "own:" + at + ":" + Math.round(Math.random() * 1e6), { t, p, s: $("b-shop").value.trim(), n: at, x: 1 });
+  for (const id of ["b-what", "b-price"]) $(id).value = "";
+  booked(); document.activeElement?.blur(); draw(); note("Saved.");
+};
+function booked() {
+  const t = $("b-what").value.trim(), p = $("b-price").valueAsNumber, u = t && p > 0 ? unit(asDeal({ t, p, s: "" })) : null;
+  $("b-says").textContent = u && !u.missing ? "That is " + u.text + "." : u?.missing || (t && p > 0) ? "Add the size (454 g, 2 L, 12 rolls 200 sheets), then it can be compared fairly." : "Type the size too, then the price per 100 g is worked out.";
+}
+for (const id of ["b-what", "b-price"]) $(id).oninput = booked;
+
+// ---- comparing: what is on now, what was saved, and what has ended ----
+const picks = new Map();
+let ended_ = null;  // the ended deals, made ready the first time they are needed
+const ended = () => ended_ ||= (data.past || []).map(([t, p, s, at, u, usual, used], i) => index({ k: "drop", t, p, s, u, at, checked: at, over_: i, ...(usual > p ? { regular: usual } : {}), ...(used ? { used: 1 } : {}) }));
+const state = key => key.startsWith("past:") ? "Ended" : key.startsWith("saved:") ? "Saved" : "";
+function versus(key, d) {
+  const b = press(picks.has(key) ? "✓ Compare" : "Compare", () => {
+    if (!picks.delete(key)) { if (picks.size >= 4) return note("Four can be compared at once. Take one out first."); picks.set(key, d); }
+    drawPicked(); draw();
+  }, "vs");
+  b.setAttribute("aria-pressed", picks.has(key)); b.setAttribute("aria-label", "Compare " + d.t);
+  return b;
+}
+function drawPicked() {
+  $("picked").hidden = !picks.size; $("pickedText").textContent = picks.size === 1 ? "1 picked. Pick another, or find one:" : picks.size + " picked";
+  $("pickedGo").textContent = picks.size === 1 ? "Find" : "Compare";
+}
+const cell = (tag, text, cls) => el(tag, cls || "", text);
+function drawCompare() {
+  const all_ = [...picks], ds = all_.map(([, d]) => d), table = el("table"), head = el("thead"), body = el("tbody"), units = ds.map(d => { const u = unit(d); return u && !u.missing ? u : null; });
+  const top = el("tr"); top.append(el("td"));
+  for (const [key, d] of all_) {
+    const th = el("th"); th.scope = "col";
+    if (/^https:\/\//.test(d.u || "") && !key.startsWith("past:")) th.append(past(d.u, d.t)); else th.append(d.t);
+    th.append(el("br"), press("Take out", () => { picks.delete(key); drawPicked(); drawCompare(); }));
+    top.append(th);
+  }
+  head.append(top);
+  const add = (name, texts, win) => { if (!texts.some(Boolean)) return; const tr = el("tr"); tr.append(cell("td", name), ...texts.map((x, i) => cell("td", x || "–", win?.(i) ? "win" : ""))); body.append(tr); };
+  const sums = ds.map(whole), low = Math.min(...sums), kinds = new Set(units.filter(Boolean).map(u => u.kind)), best = kinds.size === 1 ? Math.min(...units.filter(Boolean).map(u => u.value)) : NaN, many = ds.length > 1;
+  add("Price", ds.map(d => money(d.p)), i => many && ds[i].p === Math.min(...ds.map(d => d.p)));
+  add("With shipping", ds.map(d => d.ship >= 0 ? money(whole(d)) : ""), i => many && ds[i].ship >= 0 && sums[i] === low);
+  add("For the same amount", units.map(u => u?.text), i => many && units[i] && units[i].value === best);
+  add("When", all_.map(([key, d]) => (state(key) ? state(key) + ", " : "Now, seen ") + day(d.checked || d.at)));
+  add("How good", all_.map(([key, d]) => { if (state(key)) return ""; const [, says, n, under] = verdict(d); return says + (n ? ", " + n + " " + under : ""); }));
+  add("Usual price", ds.map(d => d.regular ?? d.typical ? money(d.regular ?? d.typical) : ""));
+  add("Cheapest before", ds.map(d => d.least < d.p ? money(d.least) + (d.leastAt ? " on " + day(d.leastAt) : "") : d.days >= 7 ? "Never cheaper in " + d.days + " days" : ""));
+  add("Store", ds.map(d => d.s));
+  add("Sold by", all_.map(([key, d]) => state(key) ? "" : d.seller === 1 ? "The store itself" : d.seller ? "Marketplace seller" : "Not known"));
+  add("Condition", ds.map(d => d.used ? "Not new" : ""));
+  table.append(head, body); $("c-table").replaceChildren(...(ds.length ? [table] : []));
+  const first = sums.indexOf(low), value = units.findIndex(u => u && u.value === best);
+  $("c-says").textContent = !many ? "" : "Cheapest: " + ds[first].t.slice(0, 50) + (ds[first].s ? " at " + ds[first].s : "") + ", " + money(ds[first].p) + "." +
+    (value >= 0 && value !== first ? " But better value: " + ds[value].t.slice(0, 50) + ", " + units[value].text + "." : kinds.size > 1 ? " Their amounts are measured differently, so only the prices can be compared." : "");
+  suggest_();
+}
+// What could stand beside it: what is typed, or else what resembles the first one most.
+function suggest_() {
+  const q = $("c-find").value.trim(), first = [...picks.values()][0], rows = [], has = new Set([...picks.keys()].flatMap(k => [k, k.replace(/^now:/, "saved:"), k.replace(/^saved:/, "now:")]));
+  const pool = [...data.deals.filter(d => d.k === "drop" && d.p > 0 && !d.flag).map(d => ["now:" + nameOf(d), d]), ...stored().filter(([, [, v]]) => v.p).map(([k, [, v]]) => ["saved:" + k, asDeal(v)]), ...ended().map(d => ["past:" + d.over_, d])].filter(([k]) => !has.has(k));
+  if (q) { const w = rule({ q, kind: "" }); for (const x of pool) if (fits(w, x[1])) rows.push([0, x]); }
+  else if (first) {
+    // A word that few things share says more than "set" or "black". Two such words, or one that is rare, make them alike.
+    const shop = new Set(words_(first.s + " " + first.group)), mine = new Set([...first.terms].filter(x => x.length > 2 && !/^\d+$/.test(x) && !shop.has(x))), seen = {};
+    for (const [, d] of pool) for (const w of d.terms) if (mine.has(w)) seen[w] = (seen[w] || 0) + 1;
+    for (const x of pool) { let n = 0, hits = 0; for (const w of x[1].terms) if (mine.has(w)) { n += Math.log2(1 + pool.length / seen[w]); hits++; } if (hits > 1 && n >= 9 && x[1].group === first.group) rows.push([-n, x]); }
+  }
+  rows.sort((a, b) => a[0] - b[0] || a[1][1].p - b[1][1].p);
+  $("c-found").replaceChildren(...rows.slice(0, 8).map(([, [key, d]]) => {
+    const li = el("li"), what = el("span", "", d.t.slice(0, 90)), u = unit(d);
+    what.append(el("small", "", money(d.p) + (d.s ? " at " + d.s : "") + (u && !u.missing ? ", " + u.text : "") + (state(key) ? ". " + state(key) + " " + day(d.checked || d.at) : "")));
+    const b = press("Add", () => { if (picks.size >= 4) return; picks.set(key, d); $("c-find").value = ""; drawPicked(); drawCompare(); }); b.disabled = picks.size >= 4; b.setAttribute("aria-label", "Compare with " + d.t);
+    li.append(what, b); return li;
+  }), ...(q && !rows.length ? [el("li", "", "Nothing found, now or in the past 90 days.")] : []));
+}
+const words_ = s => s.toLowerCase().match(/[a-z0-9]+/g) || [];
+$("pickedGo").onclick = () => { $("c-find").value = ""; drawCompare(); $("compare").showModal(); };
+$("pickedClear").onclick = () => { picks.clear(); drawPicked(); draw(); };
+$("c-find").oninput = suggest_;
+$("c-close").onclick = () => $("compare").close();
+$("compare").onclose = () => { if (keys) draw(); };
 function lineFor(d, name, top) {
   return { q: d.direct || d.tracked ? d.u : name, id: d.id, item: d.t.slice(0, 120) + " · " + d.s, kind: d.used ? "used" : "drop", ...(top ? { top } : {}) };
 }
@@ -735,7 +868,9 @@ function now_(line) {
 const describe = x => typeof x === "string" ? x : [x.item || x.q, x.group, x.shop, x.off ? x.off + "%+" : "", x.top ? "up to $" + x.top : "", { sale: "store sales", code: "promo codes", used: "used and open box" }[x.kind] || "item prices", { store: "sold by the store itself", market: "marketplace sellers" }[x.from], x.bought ? "bought for " + money(+x.paid) + " on " + day(x.bought) : ""].filter(Boolean).join(" · ");
 // Start browsing at 20%. An item search starts at any price, unless a percentage was deliberately selected.
 const minimum = () => !want.explicit && ($("q").value.trim() || want.shop || want.group || want.top || want.from) ? 0 : want.d;
-const current = () => ({ q: $("q").value.trim(), kind: want.k, off: minimum(), top: posts(want.k) ? "" : want.top, from: posts(want.k) ? "" : want.from, group: want.group, shop: want.shop });
+const current = () => ({ q: $("q").value.trim(), kind: want.k === "food" ? "drop" : want.k, off: minimum(), top: posts(want.k) ? "" : want.top, from: posts(want.k) ? "" : want.from, group: want.k === "food" ? FOOD : want.group, shop: want.shop });
+// "Show": only what passes. `before` is when this device was here last.
+const ONLY = { good: d => score(d) >= 65, low: d => score(d) != null && !(d.least < d.p), new: d => before > 0 && d.first > before, ship: d => d.ship === 0 || (d.over > 0 && d.p >= d.over && !(d.seller && d.seller !== 1)) };
 // A new list must not close what is being read, or lose a price that is being typed.
 const opened = () => new Map([...all("#list details[open]")].map(x => [x.dataset.key, x.querySelector("input")?.value]));
 function reopen(was) {
@@ -743,6 +878,11 @@ function reopen(was) {
     x.open = true;
     const input = x.querySelector("input"); if (input) input.value = was.get(x.dataset.key);
   }
+}
+// At the end of every page: which version this is, since when, and how old its prices are. The server says when the page was last changed.
+function about() {
+  const stamp = t => new Date(t).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }), made = Date.parse(document.lastModified), known = made && Date.now() - made > 60000;
+  return "Anu’s Hot Deals, version " + document.querySelector("meta[name=version]").content + (known ? ", updated " + stamp(made) : "") + (data.at ? ". Prices checked " + stamp(data.at * 1000) : "");
 }
 // The scanner works every 15 minutes, day and night. Say so when it has gone quiet.
 function quiet(now = Date.now()) {
@@ -760,39 +900,52 @@ function draw() {
   $("pitch").replaceChildren(el("b", "", pitch()[0]), " " + pitch()[1]); $("pitch").hidden = ["mine", "set"].includes(want.k);
   const mine = want.k === "mine", code = want.k === "code", sale = want.k === "sale" || code, query = rule(current());
   const active = wanted(lines, now()), wishes = active.map(rule).filter(useful);
-  const item = mine ? "" : query.exact;
+  const item = mine ? "" : query.exact, food = want.k === "food", keeping = mine && want.l === "saved";
   const onList = data.deals.filter(d => wishes.some(w => fits(w, d) && offered(w, d))), set_ = want.k === "set";
-  const gone = d => { const m = markOf(d); return m && m.v !== "up"; }, all_ = mine ? onList : data.deals.filter(d => fits(query, d) &&
+  // Groceries have a place of their own. A search in Items finds them too.
+  const typed = query.yes.length || item, apart = d => want.k === "drop" && d.group === FOOD && !typed && !want.shop, passes = ONLY[want.only] && !(sale && want.only !== "new") ? ONLY[want.only] : () => true;
+  const posts_ = food ? { ...query, kind: "sale", cap: Infinity, min: 0, from: "" } : null, wide = { ...query, group: food ? FOOD : "" };
+  const gone = d => { const m = markOf(d); return m && m.v !== "up"; }, pool = mine ? onList : data.deals.filter(d => (fits(wide, d) || (posts_ && d.k === "sale" && fits(posts_, d))) && !apart(d) && passes(d) &&
     (!d.tracked || query.yes.length || item || onList.includes(d)));  // what was looked for because of somebody's list is not news for the others
+  const all_ = mine || food || !want.group ? pool : pool.filter(d => d.group === want.group);
   const hidden = all_.filter(gone).length, hit = showHidden ? all_ : all_.filter(d => !gone(d));
-  $("hidden").hidden = !hidden && !showHidden; $("hidden").textContent = showHidden ? "Hide them again" : "Show " + hidden + " hidden";
-  const by = { best: (a, b) => tier(b) - tier(a) || worth(b) - worth(a), at: (a, b) => b.at - a.at, d: (a, b) => (b.d || 0) - (a.d || 0),
-    saving: (a, b) => savingOf(b) - savingOf(a), score: (a, b) => (score(b) ?? -1) - (score(a) ?? -1), p: (a, b) => a.p - b.p, unit: (a, b) => perUnit(a) - perUnit(b), group: (a, b) => a.group.localeCompare(b.group) }[mine ? "best" : want.sort];
+  $("hidden").hidden = keeping || (!hidden && !showHidden); $("hidden").textContent = showHidden ? "Hide them again" : "Show " + hidden + " hidden";
+  const by = { best: (a, b) => (a.k === "sale") - (b.k === "sale") || tier(b) - tier(a) || worth(b) - worth(a), at: (a, b) => b.at - a.at, d: (a, b) => (b.d || 0) - (a.d || 0),
+    saving: (a, b) => savingOf(b) - savingOf(a), score: (a, b) => (score(b) ?? -1) - (score(a) ?? -1), p: (a, b) => a.p - b.p, unit: (a, b) => perUnit(a) - perUnit(b) || 0, shop: (a, b) => a.s.localeCompare(b.s) }[mine ? "best" : want.sort];
   // Sorted by what most of them are sold by: weight is not compared with sheets.
   const kinds = {}; for (const d of hit) { const u = unit(d); if (u && !u.missing) (kinds[u.kind] ||= []).push(u.value); }
   const most = Object.keys(kinds).sort((a, b) => kinds[b].length - kinds[a].length)[0], perUnit = d => { const u = unit(d); return u && !u.missing && u.kind === most ? u.value : Infinity; };
-  bestUnit = most && kinds[most].length > 1 && (query.yes.length || want.sort === "unit") && !mine ? { kind: most, value: Math.min(...kinds[most]) } : null;
+  bestUnit = most && kinds[most].length > 1 && (query.yes.length || food || want.sort === "unit") && !mine ? { kind: most, value: Math.min(...kinds[most]) } : null;
   hit.sort((a, b) => { const x = by ? by(a, b) : 0; return x || b.at - a.at; });
+  // The same thing in another size or colour, same store and price, is one line. Not on My list, there one of them is meant.
+  const once = new Set(), twin = d => d.k === "drop" && !mine && !item && !savedFor(d) && [d.t.toLowerCase(), d.s, d.p, d.used].join("|");
+  hit.splice(0, hit.length, ...hit.filter(d => { const k = twin(d); return !k || (!once.has(k) && once.add(k)); }));
+  document.body.dataset.sec = want.k;
+  drawCats(set_ || mine || food || code ? [] : pool, showHidden ? () => false : gone);
   all("[data-k]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === want.k));
   all("[data-d]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.d === minimum()));
   $("deals").setAttribute("aria-pressed", !mine && !set_);
   $("mineText").textContent = "My list" + (onList.length ? " (" + onList.length + ")" : "");
-  $("kinds").hidden = $("filters").hidden = mine || set_; $("add").hidden = !mine; $("end").hidden = !set_;
-  $("list").hidden = $("count").hidden = set_;
+  $("kinds").hidden = $("filters").hidden = mine || set_; $("lists").hidden = !mine; $("add").hidden = !mine || keeping; $("book").hidden = !keeping; $("end").hidden = !set_;
+  all("[data-l]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.l === want.l); b.textContent = b.dataset.l === "saved" ? "Saved" + (stored().length ? " (" + stored().length + ")" : "") : "Tracking" + (active.length ? " (" + active.length + ")" : ""); });
+  $("list").hidden = $("head").hidden = set_;
   drawPeople(); drawAlerts(); drawGoogle(); told();
-  $("priceFilter").hidden = $("fromFilter").hidden = sale;
+  $("priceFilter").hidden = $("fromFilter").hidden = sale; for (const o of $("only").options) o.hidden = o.disabled = sale && !["", "new"].includes(o.value);
   for (const opt of $("sort").options) opt.disabled = opt.hidden = sale && ["p", "saving", "score"].includes(opt.value);
-  for (const id of ["group", "shop", "sort", "top", "from"]) $(id).value = want[id];
-  $("summary").textContent = [want.group, want.shop, minimum() ? minimum() + "% off or more" : "", !sale && want.top ? "≤ $" + want.top : "", !sale && want.from ? $("from").selectedOptions[0]?.text : "",
-    want.sort === "best" ? "" : $("sort").selectedOptions[0]?.text].filter(Boolean).join(" · ");
-  $("save").hidden = !useful(query); $("save").textContent = "Track " + (query.exact ? "this item" : "“" + (words(query.yes.length ? $("q").value : "") || [want.group, want.shop].filter(Boolean).join(", ") || "this search") + "”" + (query.cap && query.cap !== Infinity ? " up to $" + query.cap : ""));
+  if (![...$("sort").options].some(o => o.value === want.sort)) want.sort = "best";
+  for (const id of ["shop", "sort", "top", "from", "only", "per"]) $(id).value = want[id];
+  $("summary").textContent = [want.shop, minimum() ? minimum() + "% off or more" : "", !sale && want.top ? "≤ $" + want.top : "", !sale && want.from ? $("from").selectedOptions[0]?.text : "",
+    want.only ? $("only").selectedOptions[0]?.text : "", want.sort === "best" ? "" : $("sort").selectedOptions[0]?.text].filter(Boolean).join(", ");
+  $("save").hidden = !useful(query) || (food && !typed && !want.shop && !want.top); $("save").textContent = "Track " + (query.exact ? "this item" : "“" + (words(query.yes.length ? $("q").value : "") || [want.group, want.shop].filter(Boolean).join(", ") || "this search") + "”" + (query.cap && query.cap !== Infinity ? " up to $" + query.cap : ""));
   drawLines(mine);
   const used = want.k === "used", elsewhere = want.k === "drop" && query.yes.length ? data.deals.filter(d => fits({ ...query, kind: "used" }, d)).length : 0;
-  $("count").textContent = mine && !lines.length ? "" : hit.length + (mine ? (hit.length === 1 ? " deal" : " deals") + " for your list now" : (code ? " promo code" : sale ? " store sale" : used ? " used or open-box offer" : hit.some(d => d.direct) ? " item price" : " price drop") + (hit.length === 1 ? "" : "s")) +
-    (elsewhere ? ", and " + elsewhere + " under Warehouse" : "");
-  $("when").textContent = data.at ? "Updated " + ago(data.at) : "";
-  const none = el("li", "none", mine ? (lines.length ? "No deals for your list right now." : "Nothing tracked yet. Add what you want to buy, or press Track price on a deal.") : code && !data.deals.some(d => d.k === "code") ? "No codes right now." : used && !data.deals.some(d => d.used) ? "Nothing used or open-box right now." : useful(query) && !watchLocked && !active.some(l => describe(l) === describe(current())) ? "Nothing on sale for that right now. Press Track above, and you’ll hear when there is." : "Nothing fits. Try fewer words or clear the filters.");
-  if (!mine && !hit.length) {
+  const near = typed && want.k === "food" ? data.deals.filter(d => fits({ ...query, group: "" }, d) && d.group !== FOOD).length : 0;
+  $("count").textContent = keeping ? (stored().length ? stored().length + " saved" : "") : mine && !lines.length ? "" : hit.length + (food ? (hit.length === 1 ? " grocery deal" : " grocery deals") : mine ? (hit.length === 1 ? " deal" : " deals") + " for your list now" : (code ? " promo code" : sale ? " store sale" : used ? " used or open-box offer" : typed ? " result" : " price drop") + (hit.length === 1 ? "" : "s"));
+  for (const [n, k, name] of [[elsewhere, "used", "Warehouse"], [near, "drop", "Items"]]) if (n) $("count").append(", ", press("and " + n + " under " + name, () => all("[data-k]").forEach(b => b.dataset.k === k && b.click())));
+  $("when").textContent = data.at ? "Checked " + ago(data.at) : "";
+  $("version").textContent = about();
+  const none = el("li", "none", keeping ? "Nothing saved yet. Press the bookmark on a deal to keep it here with today’s price, or type in a price you saw." : food && !data.deals.some(d => d.group === FOOD) ? "No groceries right now." : mine ? (lines.length ? "No deals for your list right now." : "Nothing tracked yet. Add what you want to buy, or press Track price on a deal.") : code && !data.deals.some(d => d.k === "code") ? "No codes right now." : used && !data.deals.some(d => d.used) ? "Nothing used or open-box right now." : useful(query) && !watchLocked && !active.some(l => describe(l) === describe(current())) ? "Nothing on sale for that right now. Press Track above, and you’ll hear when there is." : "Nothing fits. Try fewer words or clear the filters.");
+  if (!mine && !hit.length && !(food && !typed && !want.shop && !want.top && !want.only && !want.d)) {
     const reset = el("button", "", "Clear filters");
     reset.onclick = clearFilters;
     none.append(el("br"), reset);
@@ -832,11 +985,30 @@ function draw() {
   if (item.startsWith("https://www.amazon.ca/dp/")) {
     const li = el("li", "none", "From the link you pasted:"), a = past("https://ca.camelcamelcamel.com/product/" + item.split("/").pop(), "See this item's price history");
     a.className = "check"; li.append(el("br"), a, el("p", "hint", "Or press Track this item above."));
-    $("list").replaceChildren(li, ...hit.slice(0, n).map(row)); reopen(was); $("more").hidden = hit.length <= n; $("count").textContent = "";
+    $("list").replaceChildren(li, ...hit.slice(0, 20).map(row)); reopen(was); $("pager").hidden = $("perBox").hidden = true; $("count").textContent = "";
     return;
   }
-  $("list").replaceChildren(...(hit.length ? hit.slice(0, n).map(row) : [none])); reopen(was);
-  $("more").hidden = hit.length <= n || set_;
+  const show = keeping ? stored() : hit, per = +want.per || 20, pages = Math.max(1, Math.ceil(show.length / per));
+  page = Math.min(page, pages - 1);
+  $("list").replaceChildren(...(show.length ? show.slice(page * per, (page + 1) * per).map(keeping ? savedRow : row) : [none])); reopen(was);
+  $("perBox").hidden = show.length <= 20; $("pager").hidden = pages < 2 || set_; $("pageNo").textContent = "Page " + (page + 1) + " of " + pages; $("prev").disabled = !page; $("next").disabled = page >= pages - 1;
+  drawPicked();
+}
+// The categories of what is shown, with how many there are of each.
+function drawCats(pool, gone) {
+  const n = {}; for (const d of pool) if (!gone(d)) n[d.group] = (n[d.group] || 0) + 1;
+  const names = Object.keys(n).sort((a, b) => (a === "Other") - (b === "Other") || n[b] - n[a]);
+  if (want.group && !n[want.group]) names.unshift(want.group);
+  $("cats").hidden = names.length < 2 && !want.group;
+  const at = $("cats").scrollLeft;
+  $("cats").replaceChildren(...[["", "All"], ...names.map(x => [x, SHORT[x] || x])].map(([group, name]) => {
+    const b = press("", () => set({ group }));
+    if (group) b.append(icon(ICONS[group] || ICONS.Other, "ico"));
+    b.append(name); if (group) b.append(el("small", "", n[group] || 0));
+    b.setAttribute("aria-pressed", want.group === group); b.dataset.g = group;
+    return b;
+  }));
+  $("cats").scrollLeft = at;
 }
 // ---- the lines of My list ----
 let editing = null;  // { key, step, value }: the line that is open, and what has been typed there
@@ -921,15 +1093,14 @@ function drawLines(mine) {
   if (typing) $("lines").querySelector("input")?.focus();
 }
 const set = x => {
-  want = { ...want, ...x }; n = STEP;
-  write("deals.view", { k: want.k, kind, d: want.d, top: want.top, sort: want.sort, explicit: want.explicit });
+  want = { ...want, ...x }; page = 0;
+  write("deals.view", { k: want.k, kind, d: want.d, top: want.top, sort: want.sort, explicit: want.explicit, per: want.per, l: want.l });
   note(""); draw();
 };
-let kind = ["drop", "used", "sale", "code"].includes(want.kind) ? want.kind : "drop";  // what Deals shows when one comes back to it
+let kind = ["drop", "food", "used", "sale", "code"].includes(want.kind) ? want.kind : "drop";  // what Deals shows when one comes back to it
 $("deals").onclick = () => { if (["mine", "set"].includes(want.k)) all("[data-k]").forEach(b => b.dataset.k === kind && b.click()); scrollTo(0, 0); };
 const posts = k => k === "sale" || k === "code";
-function clearFilters() { $("q").value = ""; set({ d: 0, explicit: false, group: "", shop: "", top: "", from: "", sort: posts(want.k) ? "at" : "best" }); }
-for (const group of categories) $("group").add(new Option(group, group));
+function clearFilters() { $("q").value = ""; set({ d: 0, explicit: false, group: "", shop: "", top: "", from: "", only: "", sort: posts(want.k) ? "at" : "best" }); }
 all("[data-k]").forEach(b => b.onclick = () => {
   if (location.hash) history.replaceState(null, "", location.pathname);
   const k = b.dataset.k;
@@ -937,14 +1108,17 @@ all("[data-k]").forEach(b => b.onclick = () => {
   const elsewhere = ["mine", "set"], keeps = elsewhere.includes(k) || (elsewhere.includes(want.k) && k === kind);  // Deals looks as it was left
   if (!elsewhere.includes(k)) kind = k;
   scrollTo(0, 0);
-  set({ k, ...(keeps ? {} : { d: k === "drop" ? 20 : 0, explicit: false, sort: posts(k) ? "at" : "best", shop: "", from: "" }) });
+  set({ k, ...(keeps ? {} : { d: k === "drop" ? 20 : 0, explicit: false, sort: posts(k) ? "at" : "best", shop: "", from: "", only: "", group: "" }) });
 });
 all("[data-d]").forEach(b => b.onclick = () => set({ d: +b.dataset.d, explicit: true }));
-for (const id of ["group", "shop", "top", "sort", "from"]) $(id).onchange = e => set({ [id]: e.target.value });
+for (const id of ["shop", "top", "sort", "from", "only"]) $(id).onchange = e => set({ [id]: e.target.value });
+all("[data-l]").forEach(b => b.onclick = () => set({ l: b.dataset.l }));
+$("per").onchange = e => set({ per: +e.target.value });
+const turn = by => { page += by; draw(); $("head").scrollIntoView({ block: "start" }); };
+$("prev").onclick = () => turn(-1); $("next").onclick = () => turn(1);
 $("reset").onclick = clearFilters;
 $("hidden").onclick = () => { showHidden = !showHidden; draw(); };
-$("q").oninput = () => { n = STEP; note(""); draw(); };
-$("more").onclick = () => { n += STEP; draw(); };
+$("q").oninput = () => { page = 0; note(""); draw(); };
 // From what was typed to a line of My list: { line, says, ask }. `says`: what will be looked for, in plain words. `ask`: a link that does not say what it is.
 function read_(text, top, called) {
   const link = /https?:\/\/\S+|\b(?:www\.)?amazon\.ca\/\S+/i.exec(text)?.[0], exact = product(text), put = x => top ? { ...x, top: (+top).toFixed(2) } : x, upTo = cap => cap && cap !== Infinity ? " for " + money(+cap) + " or less" : "";
@@ -996,7 +1170,8 @@ $("add").onsubmit = e => {
   if (x.line && add(x.line)) { for (const id of ["line", "cap", "called"]) $(id).value = ""; plan(); document.activeElement?.blur(); }  // the keyboard goes away, the list can be seen
 };
 function update(d) {
-  data = { at: d.at, from: d.from || [], deals: [...d.deals, ...(d.codes || []).filter(x => !x.until || x.until * 1000 > Date.now())].map(index), watchRef: d.watchRef };
+  ended_ = null;
+  data = { at: d.at, past: Array.isArray(d.past) ? d.past : [], from: d.from || [], deals: [...d.deals, ...(d.codes || []).filter(x => !x.until || x.until * 1000 > Date.now())].map(index), watchRef: d.watchRef };
   syncStatus(read(WATCH, null));
   const shops = new Set(data.deals.map(x => x.s));
   // Let a person set up a watch before the first result arrives from that store.
