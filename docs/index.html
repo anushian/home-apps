@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self'; style-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com/anushian/home-apps/deals/ https://api.github.com/repos/anushian/home-apps/contents/ https://*.ui.nabu.casa https://generativelanguage.googleapis.com/v1beta/models/; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="deals-from" content="https://raw.githubusercontent.com/anushian/home-apps/deals/">
+<meta name="deals-live" content="https://api.github.com/repos/anushian/home-apps/contents/">
+<link rel="manifest" href="app.webmanifest">
+<title>Anu’s Hot Deals</title>
+<meta name="version" content="1.18.0">
+<style>
+:root{color-scheme:light dark;--sec:#c8102e;--hue:#c8102e;--wash:#fbe9eb;--bg:#f3f4f1;--card:#fff;--ink:#191c1a;--soft:#5a625c;--line:#dcdfd9;--tag:#ffd02e;--tagink:#1d1800;--good:#0b6b43;--bad:#a3271b;--press:#191c1a;--pressink:#fff}
+/* Every section has the colour of its aisle sign: on the band at the top, its button, and the quiet tags of its cards. */
+[data-k=drop],[data-sec=drop]{--sec:#c8102e;--hue:#c8102e;--wash:#fbe9eb}[data-k=food],[data-sec=food]{--sec:#1a7a3c;--hue:#1a7a3c;--wash:#e3f3e7}[data-k=used],[data-sec=used]{--sec:#1d5ea8;--hue:#1d5ea8;--wash:#e4edf8}
+[data-k=sale],[data-sec=sale]{--sec:#b04600;--hue:#b04600;--wash:#fbeadd}[data-k=code],[data-sec=code]{--sec:#6d3fa3;--hue:#6d3fa3;--wash:#efe7f8}[data-sec=mine]{--sec:#8a5a00;--hue:#8a5a00;--wash:#fbf0d6}[data-sec=set]{--sec:#3c4541;--hue:#3c4541;--wash:#e7eae6}
+@media (prefers-color-scheme:dark){[data-k=drop],[data-sec=drop]{--sec:#a80f28;--hue:#ff9aa5;--wash:#3a1a1f}[data-k=food],[data-sec=food]{--sec:#17693a;--hue:#83d8a0;--wash:#16301f}[data-k=used],[data-sec=used]{--sec:#1b5090;--hue:#94c0f8;--wash:#17293f}
+[data-k=sale],[data-sec=sale]{--sec:#974005;--hue:#ffb585;--wash:#38230f}[data-k=code],[data-sec=code]{--sec:#5d3690;--hue:#ccb0f4;--wash:#2b1f3c}[data-sec=mine]{--sec:#755008;--hue:#f2c766;--wash:#33290f}[data-sec=set]{--sec:#333b37;--hue:#c0c9c3;--wash:#242927}}
+@media (prefers-color-scheme:dark){:root{--bg:#101211;--card:#1a1d1b;--ink:#eef0ec;--soft:#a5ada7;--line:#2d322f;--good:#6fd6a4;--bad:#ff9a8d;--press:#eef0ec;--pressink:#101211}}
+*{box-sizing:border-box}html{overflow-x:clip}
+input[type=checkbox]{accent-color:var(--good)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(92px + env(safe-area-inset-bottom))}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;margin:-16px calc(50% - 50vw) 0;padding:14px calc(50vw - 50%) 12px;background:var(--sec);color:#fff}
+h1{font-size:24px;line-height:1.15;margin:0;letter-spacing:-.02em;font-weight:800;display:flex;align-items:center;flex-wrap:wrap;gap:0 6px}.mark{width:26px;height:26px;fill:#ffd02e;flex:none}
+#when{font-size:13px;text-align:right;opacity:.92}
+.find{display:grid;gap:10px;margin:14px 0 12px}
+input,select,button{font:inherit;color:inherit}
+input:not([type=checkbox]),select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.row>.small{flex:none}
+#summary{display:block;font-size:13px;line-height:1.4}
+#kinds{display:flex;gap:5px}#kinds[hidden]{display:none}
+#kinds button{flex:1 1 auto;display:grid;justify-items:center;gap:3px;padding:8px 3px 7px;font-size:clamp(10.8px,3.25vw,13.5px);letter-spacing:-.01em;font-weight:600;line-height:1.2;background:var(--wash);border-color:transparent;color:var(--ink);overflow:hidden}#kinds svg{width:24px;height:24px;fill:none;stroke:var(--hue);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#kinds button[aria-pressed=true]{background:var(--sec);color:#fff;border-color:var(--sec)}#kinds button[aria-pressed=true] svg{stroke:#fff}
+#cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}#cats::-webkit-scrollbar{display:none}#cats button{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:20px;font-size:14px;white-space:nowrap}#cats svg{width:18px;height:18px}#cats button[aria-pressed=true]{background:var(--sec);border-color:var(--sec);color:#fff}#cats small{opacity:.75;font-size:12px}
+.ico{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.chips{display:flex;gap:6px}.chips button{flex:1 1 auto;padding-inline:6px;white-space:nowrap}
+button{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+button[aria-pressed=true],button.main{background:var(--press);color:var(--pressink);border-color:var(--press)}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+#door{max-width:360px;margin:18vh auto 0;display:grid;gap:12px}
+#door label.keep{display:flex;gap:10px;align-items:center;min-height:44px}#door input[type=checkbox]{width:20px;height:20px;margin:0}
+#no{color:var(--bad);margin:0;min-height:1.4em}
+#head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:0 0 10px}#count{font-weight:700;font-size:17px;line-height:1.3;margin:0}#count button{border:0;background:none;padding:0;min-height:0;color:var(--hue);font:inherit;text-decoration:underline;text-align:left}
+#perBox{flex:none;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}#perBox select{width:auto;min-height:36px;padding:4px 6px;font-size:14px}
+#pager{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:14px 0 0}#pager[hidden]{display:none}#pager span{font-size:14px;color:var(--soft);text-align:center}
+#version{margin:22px 0 0;text-align:center;font-size:12.5px;color:var(--soft)}
+ul{list-style:none;margin:0;padding:0}
+/* A card is a price tag: the coloured end with its hole says at a glance how good the price is, the rest what it is. */
+#list,#c-list{display:grid;gap:10px}#list>li{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#list a{display:block;color:inherit;text-decoration:none}#list a.go{display:grid;grid-template-columns:74px minmax(0,1fr)}#list a.go:active .body{background:var(--bg)}
+.body{padding:10px 12px 8px;min-width:0}
+.stub{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px 10px;text-align:center;background:var(--wash);color:var(--hue);border-right:2px dashed var(--card);font-size:11.5px;line-height:1.2;font-weight:600}
+.stub i{width:10px;height:10px;border-radius:50%;background:var(--card);margin-bottom:5px}.stub b{font-size:23px;line-height:1.05;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stub .ico{width:26px;height:26px;margin-top:auto;opacity:.9}
+.stub.great{background:var(--tag);color:var(--tagink)}.stub.good{background:#14804a;color:#fff}.stub.fair{background:#dcece2;color:#0d5234}.stub.warn{background:#f5d7d1;color:#8a1f14}.stub.claim{background:#e6e9e4;color:#39413c}
+@media (prefers-color-scheme:dark){.stub.good{background:#17744a}.stub.fair{background:#1e3a2c;color:#a8e0c2}.stub.warn{background:#4a211c;color:#ffb9af}.stub.claim{background:#2b312d;color:#cdd4cf}}
+/* Yellow only for a great deal that the recorded prices prove. */
+.off{display:block;min-height:30px;padding:3px 108px 0 0;font-weight:700;font-size:14px;line-height:1.25;color:var(--soft)}.off.good{color:var(--good)}.off.big{color:var(--ink)}.off.warn{color:var(--bad)}
+.name{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.price{margin-top:3px;font-weight:700;font-size:21px;line-height:1.3;font-variant-numeric:tabular-nums}.price s,.price span{font-weight:400;font-size:15px;color:var(--soft);margin-left:8px}
+.copy{display:flex;gap:10px;align-items:center;margin:4px 14px 14px;padding:6px 12px;border-style:dashed;max-width:calc(100% - 28px)}.copy b{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;overflow-wrap:anywhere;text-align:left}.copy span{color:var(--good);font-weight:600;font-size:14px}
+.past{display:inline-block!important;padding:10px 0!important;color:var(--soft)!important;font-size:14px;text-decoration:underline!important}
+.about{color:var(--soft);font-size:14px}.about b{color:var(--good);font-weight:600}.about b.was{color:var(--bad)}
+#lines li,#resting li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-left:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:8px}
+#lines li>span,#resting span{flex:1;min-width:0;overflow-wrap:anywhere}#resting{list-style:none;padding:0;margin:0}#resting button{border:0;background:none;color:var(--soft)}#lines small{display:block;color:var(--soft);font-size:13px;padding-bottom:4px}#lines li>button,.acts button{border:0;background:none;color:var(--soft)}.edit{flex:1 0 100%;padding:0 10px 6px 0}.edit .row{align-items:center}.edit .row span{flex:none}.acts{flex-wrap:wrap;justify-content:flex-start;gap:0 4px}.acts button{padding:0 8px;flex:none}.edit ul{list-style:none;margin:0;padding:0}.edit li{border:0!important;margin:0!important;padding:0!important;font-size:14px}.edit li a{padding:10px 0;flex:1}#notice button{border:0;background:none;color:inherit;text-decoration:underline;padding:0 6px}
+.hint{color:var(--soft);font-size:14px;margin:0}
+.none{padding:28px 16px;text-align:center;color:var(--soft)}#list .check{display:inline;padding:0;color:var(--ink);font-weight:600;text-decoration:underline}
+#hidden{border:0;background:none;color:var(--soft);font-size:14px;padding:4px 0;min-height:32px;text-decoration:underline}
+footer{color:var(--soft);font-size:14px;margin-top:20px}footer p{margin:0 0 6px}#lock{margin-top:8px}
+summary{cursor:pointer;padding:11px 0;font-weight:600;min-height:44px}
+summary span{font-size:14px;font-weight:400;color:var(--soft);overflow-wrap:anywhere}
+#filters .find{margin:0}
+#filters summary{padding-bottom:8px}
+#filterPanel{border-block:1px solid var(--line);padding:10px 0}
+#filterPanel label{font-size:14px;color:var(--soft)}
+#filterPanel select{font-size:16px;color:var(--ink);margin-top:4px}
+#reset,#copy{color:var(--good);font-weight:600}
+#notice{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--good);margin:0}
+#notice:empty,#a-said:empty{display:none}#a-said{margin:0;font-weight:600}#a-said.bad{color:var(--bad)}
+/* What was just done is said where the eye is, not below the end of a long page. */
+#notice:not(:empty){position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:2;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+#feedStatus{color:var(--bad);font-size:14px;margin:0 0 8px}
+#feedStatus:empty{display:none}
+#alerts{border-top:1px solid var(--line);margin-top:12px}
+#alerts p{margin:0 0 10px}
+#list .do{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}#list .do button{border-radius:8px;padding:6px 12px;font-size:15px}#list .do .track{font-weight:600}#list .do .track[aria-pressed=true]{background:none;color:var(--good);border-color:var(--good)}#list .do .see{margin-left:auto;border:0;background:none;color:var(--soft)}#list .do .vs[aria-pressed=true]{background:none;color:var(--hue);border-color:var(--hue)}#list .do:empty{display:none}
+.corner{position:absolute;top:0;right:2px;display:flex}#list .corner button{min-width:36px;min-height:40px;padding:8px 7px;border:0;background:none;color:var(--soft)}.corner svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#list .corner .keep[aria-pressed=true]{color:var(--hue)}#list .corner .keep[aria-pressed=true] svg{fill:currentColor}
+#list details{margin:0 12px 12px;font-size:14px}
+#list details summary,#list details:not([open]){display:none}
+#list .target{clear:both;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0 0 12px}
+#list .target span{grid-column:1/-1}
+#list .target input{min-width:0;font-size:16px}
+#list .target button{background:var(--press);color:var(--pressink)}
+.sources .past{padding:0!important;color:var(--good)!important}
+#list details .past{padding:10px 0!important;color:var(--good)!important;min-height:44px}
+#list details div{display:flex;gap:8px;justify-content:space-between}
+#list .name,#list .about{overflow-wrap:anywhere}
+#list .price{font-variant-numeric:tabular-nums}
+#list .estimate{display:block;color:var(--soft);font-size:14px}
+#list .estimate.warn{color:var(--bad);font-weight:600}
+.facts{margin:0;padding:0 0 4px}.facts li{border:0!important;padding:3px 0}.facts b{font-weight:600}
+
+@media(max-width:360px){.chips button{padding-inline:3px;font-size:15px}}
+@media(max-width:380px){.row{gap:5px}.row button{padding-inline:10px}#filters select{padding-inline:5px}main{padding-inline:12px}}
+#pitch{flex:1 0 100%;margin:4px 0 0;font-size:13.5px;line-height:1.35}#pitch b{font-weight:600}
+h1 small{flex:1 0 100%;font-size:14px;font-weight:600;letter-spacing:0;opacity:.92}
+h1 small:empty{display:none}
+#kept{margin-top:10px}#kept.wait{color:var(--ink);font-weight:600}
+#profiles{border-top:1px solid var(--line)}
+#people li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:8px}
+#people li>span{flex:1 1 90px;min-width:0;overflow-wrap:anywhere}#people small{display:block;color:var(--soft);font-size:13px}#people .bad{color:var(--bad)}
+#people button{border:0;background:none;color:var(--soft);font-size:15px;padding-inline:6px}#people button.sure{color:var(--bad);font-weight:600}
+#askGoogle{border-top:1px solid var(--line)}#askGoogle .row{margin:8px 0 12px}.plain{display:inline!important;padding:0!important;color:var(--good)!important}
+#google{width:min(680px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}#google::backdrop{background:#0008}#google h2{font-size:18px;margin:0 0 8px;overflow-wrap:anywhere}#g-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}#g-from li{padding:8px 0;border-top:1px solid var(--line)}#g-from a{color:var(--good);overflow-wrap:anywhere}#g-more{margin:12px 0;overflow:auto}#g-close{width:100%}
+#tellMe{border-top:1px solid var(--line)}#a-all{display:grid;gap:6px;padding-bottom:10px}.tick{display:flex;gap:10px;align-items:center;min-height:44px}.tick input{width:20px;height:20px;margin:0;flex:none}.pick{display:flex;gap:10px;align-items:center;justify-content:space-between}.pick select{width:auto}
+#list .more{min-width:44px;border:0;background:none;color:var(--soft);font-size:20px;line-height:1;padding:8px 12px}
+#list .say{clear:both;display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}#list .say button{font-size:14px;padding:6px 12px}#list>li{position:relative}#list .ways a{display:flex;width:auto;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;text-decoration:none;color:inherit}#list li.hid{opacity:.55}
+#switches li{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line)}#switches span{flex:1;min-width:0}#switches small{display:block;font-size:13px}#switches button{border:0;background:none;color:var(--good);font-size:14px}
+#addPerson,#made{display:grid;gap:10px;margin:10px 0}#addPerson label{font-size:14px;color:var(--soft)}#addPerson input{margin-top:4px;color:var(--ink)}
+#personWord{font-family:ui-monospace,Menlo,Consolas,monospace}#madeText{color:var(--ink);overflow-wrap:anywhere}#copyMade{color:var(--good);font-weight:600}
+/* The three places, where the thumb is. */
+#places{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom)}
+#places button{flex:1;max-width:200px;border:0;background:none;color:var(--soft);font-size:13px;font-weight:600;padding:8px 4px 7px;display:grid;justify-items:center;gap:2px;border-radius:0}#places svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#places button[aria-pressed=true]{color:var(--ink);background:none;box-shadow:inset 0 3px var(--sec)}#places button[aria-pressed=true] svg{fill:var(--tag);stroke:var(--ink)}#places #settings[aria-pressed=true] svg{fill:none}@media (prefers-color-scheme:dark){#places button[aria-pressed=true] svg{stroke:var(--tag)}#places #deals[aria-pressed=true] circle{fill:var(--card);stroke:var(--card)}}
+#add{display:grid;gap:10px}#add[hidden]{display:none}#add>label,.low label{font-size:14px;color:var(--soft)}#add input{margin-top:4px;color:var(--ink);font-size:16px}.low{align-items:end}
+.edit{display:grid;gap:8px;padding-top:4px!important}.edit label{display:block;font-size:14px;color:var(--soft)}.edit .low{align-items:end}.edit input{margin-top:4px;color:var(--ink);font-size:16px}#lines b,#resting b{font-weight:600}#lines li,#resting li{padding:10px 4px 10px 12px}#lines .now{color:var(--ink);font-size:14px}
+#ownWord summary{font-weight:400;font-size:14px;color:var(--soft)}
+#nudge{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}#nudge span{flex:1}#nudge button{flex:none}
+#save{width:100%;color:var(--good);font-weight:600;white-space:normal}
+#a-all h3{font-size:14px;margin:10px 0 0;color:var(--soft);font-weight:600}
+.note{display:block;font-size:14px;color:var(--soft)}.note.was{color:var(--bad);font-weight:600}.note.best{color:var(--good);font-weight:600}
+#book{display:grid;gap:10px}#book label{font-size:14px;color:var(--soft)}#book input{margin-top:4px;color:var(--ink);font-size:16px}
+#picked{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:2;display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 8px 8px 14px;background:var(--press);color:var(--pressink);border-radius:12px;font-size:15px}#picked span{flex:1}#picked button{min-height:40px}#picked .main{background:var(--tag);color:var(--tagink);border-color:var(--tag);font-weight:600}#pickedClear{border:0;background:none;color:inherit;min-width:40px}
+#compare{width:min(760px,calc(100% - 16px));max-height:88vh;overflow:auto;padding:16px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}#compare::backdrop{background:#000a}#compare h2{font-size:20px;margin:0 0 6px}#c-says{margin:0 0 10px;font-weight:600}#c-says:empty{display:none}
+#c-table{overflow-x:auto;margin:0 -12px 14px;padding:0 12px}#c-table table{border-collapse:collapse;font-size:14px}#c-table th,#c-table td{text-align:left;vertical-align:top;padding:8px;border-top:1px solid var(--line);min-width:128px;max-width:190px;overflow-wrap:anywhere}#c-table tr>:first-child{min-width:78px;max-width:78px;position:sticky;left:-12px;background:var(--card);color:var(--soft);font-weight:400;font-size:13px}#c-table thead :is(th,td){border-top:0;font-weight:600}#c-table .win{color:var(--good);font-weight:700}#c-table a{color:inherit}#c-table button{min-height:36px;padding:2px 8px;font-size:13px;color:var(--soft)}
+#c-find{margin:4px 0 6px;color:var(--ink);font-size:16px}#c-found li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}#c-found span{flex:1;min-width:0;overflow-wrap:anywhere}#c-found small{display:block;color:var(--soft)}#c-found button{flex:none}#c-close{width:100%;margin-top:8px}
+@media(max-width:380px){#cats{margin:0 -12px;padding:0 12px}.stub b{font-size:21px}#list a.go{grid-template-columns:68px minmax(0,1fr)}#list .do button{padding:6px 10px;font-size:14.5px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<form id="door" hidden>
+  <h1><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2c.5 3.6 5.4 5.6 5.4 11a6 6 0 0 1-12 0c0-2.4 1.1-4 2.5-5.2.1 1.9.9 2.9 2 3.2C10.3 7.6 10.8 4.4 12.6 2z"/></svg>Anu’s Hot Deals</h1>
+  <input type="text" name="username" value="deal scanner" autocomplete="username" hidden>
+  <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+  <label class="keep"><input id="keep" type="checkbox"> Keep me signed in on this device</label>
+  <button class="main" id="open">Open</button>
+  <p id="no" role="alert"></p>
+</form>
+<div id="in" hidden>
+<header><h1><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2c.5 3.6 5.4 5.6 5.4 11a6 6 0 0 1-12 0c0-2.4 1.1-4 2.5-5.2.1 1.9.9 2.9 2 3.2C10.3 7.6 10.8 4.4 12.6 2z"/></svg><span>Anu’s Hot Deals</span><small id="me"></small></h1><span id="when" role="status"></span>
+<p id="pitch"></p></header>
+<div class="find">
+  <div id="kinds" role="group" aria-label="What to show">
+    <button data-k="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>Items</button>
+    <button data-k="food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6M9.5 13v3.5M14.5 13v3.5"/></svg>Groceries</button>
+    <button data-k="used"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9"/></svg>Warehouse</button>
+    <button data-k="sale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5"/><circle cx="7" cy="7" r="2.7"/><circle cx="17" cy="17" r="2.7"/></svg>Sales</button>
+    <button data-k="code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v2M14 11v2M14 15v2"/></svg>Codes</button></div>
+  <div class="chips" id="lists" role="group" aria-label="My list" hidden><button data-l="track">Tracking</button><button data-l="saved">Saved</button></div>
+  <div id="filters" class="find" style="margin:0">
+    <input id="q" type="search" placeholder="Search items, models or stores" aria-label="Search, or paste a store link" maxlength="160" autocomplete="off">
+    <button id="save" type="button" hidden>Track this search</button>
+    <div id="cats" role="group" aria-label="Category" hidden></div>
+    <details id="options">
+      <summary>Filter and sort <span id="summary"></span></summary>
+      <div class="find" id="filterPanel">
+        <div class="row">
+          <label>Sort by<select id="sort"><option value="best">Best deals</option><option value="at">Newest</option><option value="d">Biggest % off</option><option value="saving">Most dollars off</option><option value="p">Lowest price</option><option value="unit">Lowest price per unit</option><option value="score">Highest deal score</option><option value="shop">Store A–Z</option></select></label>
+          <label>Store<select id="shop"><option value="">All stores</option></select></label>
+        </div>
+        <div class="row">
+          <label id="onlyFilter">Show<select id="only"><option value="">Everything</option><option value="good">Proven good deals</option><option value="low">At its lowest price</option><option value="new">New since my last visit</option><option value="ship">Free shipping</option></select></label>
+          <label id="priceFilter">Top price<select id="top"><option value="">Any price</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
+        </div>
+        <div class="row" role="group" aria-label="Smallest discount"><button data-d="0">Any</button><button data-d="20">20%+</button><button data-d="30">30%+</button><button data-d="50">50%+</button></div>
+        <label id="fromFilter">Sold by<select id="from"><option value="">Anybody</option><option value="store">The store itself</option><option value="market">Marketplace sellers</option></select></label>
+        <button id="reset" type="button">Clear search and filters</button>
+      </div>
+    </details>
+  </div>
+  <form id="book" hidden>
+    <label>Saw a good price in a store or flyer?<input id="b-what" placeholder="Butter 454 g" maxlength="160" autocomplete="off" required></label>
+    <div class="row low"><label>Price ($)<input id="b-price" type="number" inputmode="decimal" min="0.01" max="9999999" step="0.01" required></label><label>Store<input id="b-shop" placeholder="Zehrs" maxlength="40" autocomplete="off" list="b-shops"></label><button class="main small">Save</button></div>
+    <datalist id="b-shops"></datalist>
+    <p class="hint" id="b-says">Type the size too, then the price per 100 g is worked out.</p>
+  </form>
+  <form id="add" hidden>
+    <label>What do you want to buy?<input id="line" placeholder="Name, model or store link" maxlength="1000" autocomplete="off"></label>
+    <label id="nameless" hidden>What is it called?<input id="called" placeholder="For example Levoit Core 300S" maxlength="160" autocomplete="off"></label>
+    <div class="row low"><label>Top price ($)<input id="cap" type="number" inputmode="decimal" min="1" max="9999999" step="0.01" placeholder="Any"></label><button class="main small">Track it</button></div>
+    <p class="hint" id="plan" role="status"></p>
+    <div id="nudge" hidden><span>Alerts are off. Turn them on to hear when a price drops.</span><button type="button" class="main small" id="wake">Turn on</button></div>
+    <ul id="lines"></ul>
+    <details id="held" hidden><summary>Paused <span id="heldCount"></span></summary><ul id="resting"></ul></details>
+    <p class="hint" id="kept" role="status"></p>
+    <details id="alerts" hidden>
+      <summary>Phone alerts <span id="sync"></span></summary>
+      <p class="hint">Update the scanner’s encrypted copy (DEAL_WATCH) after each edit. Link status reflects the last saved page. Removing a search here won’t stop an earlier copy. Canada Computers links can trigger direct checks. Other links match collected listings. Shoppers page checks are paused. Phone delivery needs Pushover setup.</p>
+      <button type="button" id="copy">Copy encrypted list</button>
+    </details>
+  </form>
+  <details id="tellMe" hidden>
+    <summary>Alerts <span id="tellState"></span></summary>
+    <label class="tick"><input type="checkbox" id="a-on"> Tell me about deals</label>
+    <div id="a-all">
+      <h3>Where</h3>
+      <label class="tick" id="w-app"><input type="checkbox" id="a-app"> Home Assistant app</label>
+      <label class="tick"><input type="checkbox" id="a-push"> This device</label>
+      <label class="tick" id="w-mail"><input type="checkbox" id="a-mail"> E-mail</label>
+      <input id="a-mailto" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-label="E-mail address for alerts" hidden>
+      <label class="tick" id="w-text"><input type="checkbox" id="a-text"> Text message</label>
+      <input id="a-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="519 555 0123" aria-label="Number for texts" hidden>
+      <div class="row" id="a-code" hidden><input id="a-codein" inputmode="numeric" maxlength="6" placeholder="Code" aria-label="Code you received"><button type="button" class="small" id="a-codeok">Confirm</button></div>
+      <p id="a-said" role="status"></p>
+      <p class="hint" id="a-ways"></p>
+      <h3>What</h3>
+      <label class="tick"><input type="checkbox" id="a-list"> Good prices on My list</label>
+      <label class="tick"><input type="checkbox" id="a-claims"> Also when only the store says it’s 40% off or more</label>
+      <label class="tick"><input type="checkbox" id="a-best"> Great deals on anything else</label>
+      <h3>When</h3>
+      <label class="tick"><input type="checkbox" id="a-quiet"> Quiet at night</label>
+      <div class="row" id="a-hours" hidden><select id="a-from" aria-label="Silent from"></select><select id="a-to" aria-label="Silent until"></select></div>
+      <label class="pick">Alerts a day, at most<select id="a-most"><option>5</option><option>10</option><option>20</option><option>50</option></select></label>
+      <button type="button" id="a-test">Send a test</button>
+    </div>
+  </details>
+  <details id="askGoogle" hidden>
+    <summary>Ask Google <span id="g-state"></span></summary>
+    <p class="hint">Searches Google for today’s price of one thing when you press it. Needs a free Gemini key: in the app’s Configuration at home for every device, or here for this one. <a class="past plain" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Make a key</a></p>
+    <div class="row"><input id="g-key" type="password" autocomplete="off" placeholder="Gemini key" aria-label="Gemini key"><button type="button" class="small" id="g-save">Save</button><button type="button" class="small" id="g-drop">Remove</button></div>
+    <p class="hint" id="g-where"></p>
+  </details>
+  <details id="profiles" hidden>
+    <summary>Profiles <span id="howMany"></span></summary>
+    <ul id="people"></ul>
+    <form id="addPerson">
+      <label>Name<input id="personName" maxlength="30" autocomplete="off" placeholder="For example Sam" required></label>
+      <button class="main" id="makePerson">Make and send</button>
+      <details id="ownWord"><summary>Choose the password yourself</summary><label>Password<input id="personWord" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button type="button" id="suggest">Another password</button></details>
+    </form>
+    <div id="made" hidden><p class="hint" id="madeText"></p><button type="button" id="copyMade">Send the invitation</button></div>
+    <p class="hint">Each profile has its own list and alerts. Whoever runs the scanner at home could read the lists.</p>
+  </details>
+</div>
+<p id="notice" role="status"></p>
+<p id="feedStatus" role="alert"></p>
+<div id="head"><p id="count" role="status"></p><label id="perBox">Per page<select id="per"><option>20</option><option>40</option><option>100</option></select></label></div>
+<button id="hidden" type="button" hidden></button>
+<ul id="list"></ul>
+<nav id="pager" aria-label="Pages" hidden><button type="button" id="prev">‹ Previous</button><span id="pageNo" role="status"></span><button type="button" id="next">Next ›</button></nav>
+<footer id="end" hidden><div id="foot"></div><button id="lock">Sign out on this device</button></footer>
+<p id="version"></p>
+<div id="picked" role="status" hidden><span id="pickedText"></span><button type="button" id="pickedGo" class="main small">Compare</button><button type="button" id="pickedClear" aria-label="Clear the comparison">✕</button></div>
+<nav id="places" aria-label="Places">
+  <button id="deals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>Deals</button>
+  <button data-k="mine" id="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg><span id="mineText">My list</span></button>
+  <button data-k="set" id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
+</nav>
+</div>
+</main>
+<dialog id="google" aria-labelledby="g-what">
+  <h2 id="g-what"></h2>
+  <p class="hint"><b>Google’s answer, not checked.</b> An AI can show old or wrong prices. It is not kept anywhere and is gone when you close it.</p>
+  <div id="g-text" role="status"></div>
+  <ul id="g-from"></ul>
+  <div id="g-more"></div>
+  <button type="button" class="main" id="g-close">Close</button>
+</dialog>
+<dialog id="compare" aria-labelledby="c-what">
+  <h2 id="c-what">Compare</h2>
+  <p id="c-says" role="status"></p>
+  <div id="c-table"></div>
+  <label class="hint">Add something, also from past deals<input id="c-find" type="search" placeholder="Name, model or store" maxlength="160" autocomplete="off"></label>
+  <ul id="c-found"></ul>
+  <button type="button" class="main" id="c-close">Close</button>
+</dialog>
+<script src="match.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
