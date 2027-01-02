@@ -623,7 +623,7 @@ const open_ = u => { const a = el("a", "go"); if (/^https:\/\//.test(u || "")) {
 function codeRow(d) {
   const li = el("li"), a = open_(d.u), r = el("div", "body"), copy = el("button", "copy"), word = el("span", "", "Copy"), about = el("div", "about");
   if (before && d.first > before) about.append(el("b", "", "New"), ". ");
-  about.append([d.until ? "Last day " + day(d.until - 43200) : "No end date given", d.fresh ? "new customers only" : "", "posted " + ago(d.at), "via " + d.by].filter(Boolean).join(", "));
+  about.append([d.until ? "Last day " + day(d.until - 43200) : "No end date given", d.fresh ? "new customers only" : "", d.one ? "works once, for whoever is first" : "", "posted " + ago(d.at), "via " + d.by].filter(Boolean).join(", "));
   r.append(el("span", "off", "Promo code"), el("b", "name", d.s), el("div", "", d.t), about); a.append(stub("", "", d.d ? d.d + "%" : "", d.d ? "with a code" : "Code", d.group), r);
   copy.type = "button"; copy.append(el("b", "", d.c), word); copy.setAttribute("aria-label", "Copy the code " + d.c + " for " + d.s);
   copy.onclick = async () => {
