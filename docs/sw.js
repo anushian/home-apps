@@ -3,7 +3,7 @@
 self.addEventListener("push", e => {
   let m = {};
   try { m = e.data.json(); } catch { /* an empty one still has to be shown */ }
-  e.waitUntil(self.registration.showNotification(m.title || "Anu’s Hot Deals", { body: m.text || "", data: { url: m.url || "./" }, tag: (m.title || "").slice(0, 60) }));
+  e.waitUntil(self.registration.showNotification(m.title || "AnuDeal", { body: m.text || "", data: { url: m.url || "./" }, tag: (m.title || "").slice(0, 60) }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
