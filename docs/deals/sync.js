@@ -3,7 +3,7 @@
 // before the time means "removed then". The newest word on each search wins, so it does not matter which device was offline,
 // in which order the changes arrive, or whether one arrives twice.
 globalThis.DealSync = (() => {
-  const FIELDS = ["q", "id", "item", "group", "shop", "kind", "top", "off"];
+  const FIELDS = ["q", "id", "item", "group", "shop", "kind", "top", "off", "from", "hold", "paid", "bought"];
   const MOST = 100, TEXT = 300, GONE = 180 * 86400;  // searches in a list, letters in one, how long a removal is remembered
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -31,6 +31,13 @@ globalThis.DealSync = (() => {
   // Does a know something that b does not?
   const newer = (a, b) => Object.entries(a).some(([k, at]) => beats(at, own(b, k) ? b[k] : undefined));
   const live = list => Object.entries(list).filter(([, at]) => at > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => JSON.parse(k));
+  // What is looked for right now. `hold`: paused. `bought`, `paid`: for 30 days only a price at least 5% below what was paid counts.
+  const KEEP = 30 * 86400;
+  const wanted = (lines, now) => lines.flatMap(x => {
+    if (typeof x === "string") return [x];
+    if (x.hold || (x.bought && now - x.bought > KEEP)) return [];
+    return [x.bought ? { ...x, off: "", kind: "drop", top: (0.95 * x.paid).toFixed(2) } : x];
+  });
   // The list after the page shows `next`: what is missing there has been removed, what is new has been added.
   function put(list, next, now) {
     const out = { ...list }, want = new Set(next.map(key));
@@ -58,5 +65,5 @@ globalThis.DealSync = (() => {
     return out;
   }
   const ahead = (a, b) => Object.entries(a || {}).some(([k, v]) => wins(v, b && own(b, k) ? b[k] : undefined));
-  return { key, good, merge, newer, live, put, old, clean, join, ahead, MOST };
+  return { key, good, merge, newer, live, wanted, put, old, clean, join, ahead, MOST };
 })();

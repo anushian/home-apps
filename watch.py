@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-QUIET, EVERY = 35 * 60, 25 * 60  # a round every 30 minutes at home; the same numbers as in the program
+QUIET, EVERY = 35 * 60, 25 * 60  # home goes every 15 minutes, so two missed rounds; the same numbers as in the program
 
 
 def look(status, now):
