@@ -594,6 +594,7 @@ function row(d) {
     if (d.direct) details.append(el("p", "hint", "Store code " + d.sku + (d.regular ? " · Median on " + d.days + " earlier non-sale dates in 90 days." : " · Only prices this scanner saw.")));
     for (const [days, low] of Object.entries(d.lows || {}))
       details.append(el("p", "hint", "Earlier low in " + days + " days · " + money(low)));
+    if (d.lv) details.append(el("p", "hint", "Usual price: the middle one of " + d.days + " days in the last 90, recorded by Lowvyn." + (d.lvs != null ? " Lowvyn’s own score: " + d.lvs + " of 100." : "")));
     if (points != null) details.append(el("p", "hint", "Score " + points + " of 100: how this price compares with the " + d.days + " earlier days recorded and with its lowest. In a test on old grocery sales, a score of 80 or more was beaten within three months 7 times in 100, one below 30 59 times in 100."));
     const next = bigSale(d.group);
     if (d.least && d.last) details.append(el("p", "hint", "Last this low: " + day(d.last)));
